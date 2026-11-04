@@ -81,8 +81,8 @@ class ApiAuthRepository implements AuthRepository {
         'full_name': fullName,
         'password': password,
         'password_confirmation': password,
-        if (governorate != null) 'governorate': governorate,
-        if (area != null) 'area': area,
+        'governorate': ?governorate,
+        'area': ?area,
       });
 
   @override
