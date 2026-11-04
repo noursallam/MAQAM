@@ -1,9 +1,25 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
     // Reads google-services.json so Firebase starts without options in Dart.
     id("com.google.gms.google-services")
+}
+
+// The upload key's details stay out of git, in android/key.properties.
+val keyProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val hasUploadKey = !keyProperties.isEmpty
+
+// Fails at the start of the build, because otherwise a missing key only shows up as an unsigned bundle.
+gradle.taskGraph.whenReady {
+    if (!hasUploadKey && (hasTask(":app:bundleRelease") || hasTask(":app:assembleRelease"))) {
+        throw GradleException("Release builds need android/key.properties. See \"Environment\" in CLAUDE.md.")
+    }
 }
 
 android {
@@ -32,11 +48,22 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasUploadKey) {
+            create("release") {
+                storeFile = file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            if (hasUploadKey) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 }
