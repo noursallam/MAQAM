@@ -47,6 +47,35 @@ class WhatsAppOtpService
         return $challenge;
     }
 
+    /**
+     * Begin verification by sending the OTP straight to the number (SMS), with no
+     * challenge message from the customer first. Verified with verify() like any other.
+     *
+     * @param  callable(string $otp, int $minutes): void  $deliver  throws when the code could not be sent
+     * @return array{id: string, phone: string, code: null, expires_at: int, otp_hash: string, attempts: int, meta: array}
+     */
+    public function startDirect(string $phone, array $meta, callable $deliver, int $minutes = self::OTP_MINUTES): array
+    {
+        $otp = (string) random_int(100000, 999999);
+
+        $deliver($otp, $minutes);
+
+        $challenge = [
+            'id' => Str::random(48),
+            'phone' => $phone,
+            'code' => null,
+            'started_at' => now()->timestamp,
+            'expires_at' => now()->addMinutes($minutes)->timestamp,
+            'otp_hash' => Hash::make($otp),
+            'attempts' => 0,
+            'meta' => $meta,
+        ];
+
+        $this->store($challenge);
+
+        return $challenge;
+    }
+
     public function find(?string $id): ?array
     {
         $challenge = $id ? Cache::get($this->key($id)) : null;

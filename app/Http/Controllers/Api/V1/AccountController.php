@@ -10,6 +10,8 @@ use App\Models\DeviceLogin;
 use App\Models\DeviceToken;
 use App\Models\ShippingAddress;
 use App\Models\User;
+use App\Services\Otp\OtpChallengeStarter;
+use App\Services\Otp\OtpChannel;
 use App\Services\WhatsApp\WhatsAppOtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +22,8 @@ use Illuminate\Support\Str;
 class AccountController extends ApiController
 {
     public function __construct(
-        protected WhatsAppOtpService $whatsAppOtp
+        protected WhatsAppOtpService $whatsAppOtp,
+        protected OtpChallengeStarter $otpStarter,
     ) {}
 
     /**
@@ -73,7 +76,7 @@ class AccountController extends ApiController
     }
 
     /**
-     * Change phone, step 1: get a code to send from the NEW number on WhatsApp.
+     * Change phone, step 1: verify the NEW number (WhatsApp challenge, or an SMS code).
      */
     public function startPhoneChange(Request $request): JsonResponse
     {
@@ -89,25 +92,15 @@ class AccountController extends ApiController
             throw new ApiException('PHONE_TAKEN', __('api.account.phone_taken'), 422);
         }
 
-        $businessNumber = $this->whatsAppOtp->businessNumber();
-
-        if (! $businessNumber) {
-            throw new ApiException('WHATSAPP_UNAVAILABLE', __('store.auth.wa_unavailable'), 503);
-        }
-
-        $challenge = $this->whatsAppOtp->start($validated['phone'], [
+        // Builds that understand SMS ask for the dashboard's channel; older ones only know WhatsApp
+        $started = $this->otpStarter->start($validated['phone'], [
             'purpose' => 'change_phone',
             'user_id' => $user->id,
-        ]);
+        ], $request->boolean('any_channel') ? null : OtpChannel::WHATSAPP);
 
-        return $this->ok([
-            'challenge_id' => $challenge['id'],
-            'code' => $challenge['code'],
-            'whatsapp_number' => $businessNumber,
-            'whatsapp_url' => 'https://wa.me/'.$businessNumber.'?text='.rawurlencode($challenge['code']),
-            'expires_in_seconds' => WhatsAppOtpService::CHALLENGE_MINUTES * 60,
-            'poll_interval_seconds' => 4,
-        ], __('api.auth.challenge_created'));
+        return $this->ok($started, $started['channel'] === OtpChannel::SMS
+            ? __('api.auth.sms_sent')
+            : __('api.auth.challenge_created'));
     }
 
     /**

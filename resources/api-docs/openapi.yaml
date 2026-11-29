@@ -310,10 +310,145 @@ paths:
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
         "429": { $ref: '#/components/responses/TooManyRequests' }
 
+  /auth/otp/start:
+    post:
+      tags: [Auth]
+      summary: Step 1 — verify a number on the channel chosen in the dashboard (WhatsApp or SMS)
+      description: |
+        Used to register a new number and when the password and PIN are both forgotten.
+        `channel` says what happened:
+        - `whatsapp`: the customer must send `code` to `whatsapp_number`; poll `/auth/otp/check` until `otp_sent`.
+        - `sms`: the 6-digit code was texted already (`otp_sent: true`); go straight to code entry.
+        Then `/auth/otp/verify`. SMS codes are limited to one per number per minute (`OTP_TOO_SOON`).
+      security: []
+      parameters: [{ $ref: '#/components/parameters/Locale' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { type: string, example: "01012345678" }
+                full_name: { type: string, maxLength: 255, description: "Used only if this phone has no account yet." }
+      responses:
+        "200":
+          description: Verification started.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          channel: { type: string, enum: [whatsapp, sms] }
+                          challenge_id: { type: string }
+                          code: { type: string, nullable: true, description: "WhatsApp only: the text the customer must send.", example: MAQAM-482913 }
+                          whatsapp_number: { type: string, nullable: true, example: "201000000000" }
+                          whatsapp_url: { type: string, nullable: true }
+                          expires_in_seconds: { type: integer, example: 600 }
+                          poll_interval_seconds: { type: integer, nullable: true, example: 4 }
+                          otp_sent: { type: boolean, description: "True for SMS: the code is already sent." }
+                          otp_expires_in_seconds: { type: integer, nullable: true, example: 300 }
+        "422": { $ref: '#/components/responses/ValidationError' }
+        "429":
+          description: "`OTP_TOO_SOON` or too many requests."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        "503":
+          description: "`WHATSAPP_UNAVAILABLE` or `SMS_UNAVAILABLE`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /auth/otp/check:
+    post:
+      tags: [Auth]
+      summary: Step 2 (WhatsApp channel only) — poll until the customer's message has arrived
+      description: When `otp_sent` becomes `true` the server has just sent the 6-digit code to the customer on WhatsApp. Show the code input.
+      security: []
+      parameters: [{ $ref: '#/components/parameters/Locale' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge_id]
+              properties:
+                challenge_id: { type: string }
+      responses:
+        "200":
+          description: Poll result.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          otp_sent: { type: boolean, example: true }
+                          otp_expires_in_seconds: { type: integer, nullable: true, example: 300, description: "`null` until the code is sent." }
+        "410": { $ref: '#/components/responses/ChallengeExpired' }
+        "429": { $ref: '#/components/responses/TooManyRequests' }
+        "503": { $ref: '#/components/responses/WhatsAppUnavailable' }
+
+  /auth/otp/verify:
+    post:
+      tags: [Auth]
+      summary: Step 3 — exchange the code for an access token
+      description: The code is single-use and valid for 5 minutes. After 5 wrong codes the attempt is destroyed (`CHALLENGE_EXPIRED`).
+      security: []
+      parameters: [{ $ref: '#/components/parameters/Locale' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge_id, otp, device_name]
+              properties:
+                challenge_id: { type: string }
+                otp: { type: string, pattern: '^\d{6}$', example: "842109" }
+                device_name: { type: string, maxLength: 100, description: "Human label of the device; one live token per name.", example: Pixel 8 – Ahmed }
+                device_token: { type: string, nullable: true, description: "FCM token, if already available." }
+                platform: { type: string, nullable: true, enum: [android, ios] }
+      responses:
+        "200":
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Success'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          token: { type: string, example: 3|Kj89qLmNzT… }
+                          token_type: { type: string, example: Bearer }
+                          expires_at: { type: string, format: date-time }
+                          is_new_user: { type: boolean, description: "True when this sign-in created the account." }
+                          user: { $ref: '#/components/schemas/User' }
+                          customer: { $ref: '#/components/schemas/Wallet' }
+        "403":
+          description: "`ACCOUNT_FROZEN_FRAUD` or `FORBIDDEN` (admin accounts cannot use the app)."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        "410": { $ref: '#/components/responses/ChallengeExpired' }
+        "422":
+          description: "`INVALID_OTP` or `VALIDATION_ERROR`."
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        "429": { $ref: '#/components/responses/TooManyRequests' }
+
   /auth/whatsapp/start:
     post:
       tags: [Auth]
-      summary: Step 1 — get the code the customer must send on WhatsApp
+      summary: Step 1 (older app builds, always WhatsApp) — get the code the customer must send on WhatsApp
       security: []
       parameters: [{ $ref: '#/components/parameters/Locale' }]
       requestBody:

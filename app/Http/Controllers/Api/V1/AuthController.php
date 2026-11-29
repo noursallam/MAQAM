@@ -11,6 +11,8 @@ use App\Models\Merchant;
 use App\Models\MerchantChangeRequest;
 use App\Models\Rank;
 use App\Models\User;
+use App\Services\Otp\OtpChallengeStarter;
+use App\Services\Otp\OtpChannel;
 use App\Services\Store\CartService;
 use App\Services\WhatsApp\WhatsAppOtpService;
 use App\Support\ApiPresenter;
@@ -32,13 +34,31 @@ class AuthController extends ApiController
     private const ABILITY_SET_PASSWORD = 'set-password';
 
     public function __construct(
-        protected WhatsAppOtpService $whatsAppOtp
+        protected WhatsAppOtpService $whatsAppOtp,
+        protected OtpChallengeStarter $otpStarter,
     ) {}
 
     /**
-     * Step 1: get a challenge code the customer must send to our WhatsApp number.
+     * Step 1 (older app builds): always WhatsApp - get a challenge code the customer must
+     * send to our WhatsApp number.
      */
     public function start(Request $request): JsonResponse
+    {
+        return $this->startVerification($request, OtpChannel::WHATSAPP);
+    }
+
+    /**
+     * Step 1: verify the number on the channel chosen in the dashboard. Over WhatsApp the
+     * customer sends us a code first and the app polls /check; over SMS the OTP is texted
+     * at once and the app goes straight to code entry. Used to register a new number and
+     * to sign in when the password and PIN are both forgotten.
+     */
+    public function otpStart(Request $request): JsonResponse
+    {
+        return $this->startVerification($request, null);
+    }
+
+    private function startVerification(Request $request, ?string $channel): JsonResponse
     {
         $request->merge(['phone' => Phone::normalize((string) $request->input('phone'))]);
 
@@ -47,25 +67,14 @@ class AuthController extends ApiController
             'full_name' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $businessNumber = $this->whatsAppOtp->businessNumber();
-
-        if (! $businessNumber) {
-            throw new ApiException('WHATSAPP_UNAVAILABLE', __('store.auth.wa_unavailable'), 503);
-        }
-
-        $challenge = $this->whatsAppOtp->start($validated['phone'], [
+        $started = $this->otpStarter->start($validated['phone'], [
             'purpose' => 'login',
             'full_name' => $validated['full_name'] ?? null,
-        ]);
+        ], $channel);
 
-        return $this->ok([
-            'challenge_id' => $challenge['id'],
-            'code' => $challenge['code'],
-            'whatsapp_number' => $businessNumber,
-            'whatsapp_url' => 'https://wa.me/'.$businessNumber.'?text='.rawurlencode($challenge['code']),
-            'expires_in_seconds' => WhatsAppOtpService::CHALLENGE_MINUTES * 60,
-            'poll_interval_seconds' => 4,
-        ], __('api.auth.challenge_created'));
+        return $this->ok($started, $started['channel'] === OtpChannel::SMS
+            ? __('api.auth.sms_sent')
+            : __('api.auth.challenge_created'));
     }
 
     /**
@@ -143,6 +152,8 @@ class AuthController extends ApiController
                 ->where('role', '!=', 'admin')
                 ->whereNotNull('password_set_at')
                 ->exists(),
+            // Where a code goes when one is needed (new number, forgotten password)
+            'otp_channel' => OtpChannel::current(),
         ]);
     }
 

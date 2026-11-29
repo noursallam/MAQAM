@@ -25,6 +25,14 @@ Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttl
 // Sign back in on a phone locked with fingerprint, Face ID or the app PIN
 Route::post('auth/quick-login', [AuthController::class, 'quickLogin'])->middleware('throttle:password-login');
 
+// Verification on the channel chosen in the dashboard (WhatsApp or SMS)
+Route::prefix('auth/otp')->group(function () {
+    Route::post('start', [AuthController::class, 'otpStart'])->middleware('throttle:otp-start');
+    Route::post('check', [AuthController::class, 'check'])->middleware('throttle:otp-poll');
+    Route::post('verify', [AuthController::class, 'verify'])->middleware('throttle:otp-verify');
+});
+
+// Older app builds: always WhatsApp
 Route::prefix('auth/whatsapp')->group(function () {
     Route::post('start', [AuthController::class, 'start'])->middleware('throttle:otp-start');
     Route::post('check', [AuthController::class, 'check'])->middleware('throttle:otp-poll');

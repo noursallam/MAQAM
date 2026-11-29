@@ -1,0 +1,161 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\Admin;
+use App\Models\Rank;
+use App\Models\SystemSetting;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class OtpChannelTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'otp.sms_misr.url' => 'https://smsmisr.test/api/SMS/',
+            'otp.sms_misr.username' => 'user',
+            'otp.sms_misr.password' => 'pass',
+            'otp.sms_misr.sender' => 'MAQAM',
+            'services.senderbot.url' => null,
+            'services.senderbot.token' => null,
+        ]);
+
+        Rank::create([
+            'name_en' => 'Silver', 'name_ar' => 'فضي', 'min_points' => 0, 'max_points' => 999,
+            'customer_points_per_scan' => 10, 'merchant_points_per_scan' => 5,
+            'wheel_win_probability' => 0, 'wheel_cost_points' => 50, 'is_active' => true,
+        ]);
+    }
+
+    private function useChannel(string $channel): void
+    {
+        SystemSetting::updateOrCreate(['key' => 'otp_channel'], ['value' => $channel, 'group' => 'security']);
+        Cache::forget('setting.otp_channel');
+    }
+
+    private function sentOtp(): ?string
+    {
+        $otp = null;
+        Http::assertSent(function (Request $r) use (&$otp) {
+            if (str_contains($r->url(), 'smsmisr.test') && preg_match('/\b(\d{6})\b/', $r['message'], $m)) {
+                $otp = $m[1];
+            }
+
+            return true;
+        });
+
+        return $otp;
+    }
+
+    public function test_whatsapp_is_the_default_channel(): void
+    {
+        $this->postJson('/api/v1/auth/methods', ['phone' => '01012345678'])
+            ->assertOk()->assertJsonPath('data.otp_channel', 'whatsapp');
+    }
+
+    public function test_sms_channel_texts_the_code_directly_and_signs_up(): void
+    {
+        $this->useChannel('sms');
+        Http::fake(['smsmisr.test/*' => Http::response(['code' => '1901'])]);
+
+        $start = $this->postJson('/api/v1/auth/otp/start', ['phone' => '+20 101 234 5678', 'full_name' => 'أحمد'])
+            ->assertOk()
+            ->assertJsonPath('data.channel', 'sms')
+            ->assertJsonPath('data.otp_sent', true)
+            ->json('data');
+
+        Http::assertSent(fn (Request $r) => $r['mobile'] === '201012345678' && $r['sender'] === 'MAQAM');
+
+        // The poll endpoint also reports it as sent, so either app flow works
+        $this->postJson('/api/v1/auth/otp/check', ['challenge_id' => $start['challenge_id']])
+            ->assertOk()->assertJsonPath('data.otp_sent', true);
+
+        $this->postJson('/api/v1/auth/otp/verify', ['challenge_id' => $start['challenge_id'], 'otp' => $this->sentOtp(), 'device_name' => 'Pixel'])
+            ->assertOk()
+            ->assertJsonPath('data.is_new_user', true)
+            ->assertJsonPath('data.user.phone_number', '01012345678');
+    }
+
+    public function test_forgotten_password_over_sms_allows_setting_a_new_one(): void
+    {
+        $this->useChannel('sms');
+        Http::fake(['smsmisr.test/*' => Http::response(['code' => '1901'])]);
+        $user = User::create([
+            'full_name' => 'أحمد', 'phone_number' => '01012345678', 'email' => 'a@example.com',
+            'password' => Hash::make('old-password'), 'role' => 'customer', 'is_active' => true,
+        ]);
+        $user->forceFill(['password_set_at' => now()])->save();
+
+        $start = $this->postJson('/api/v1/auth/otp/start', ['phone' => '01012345678'])->assertOk()->json('data');
+        $token = $this->postJson('/api/v1/auth/otp/verify', ['challenge_id' => $start['challenge_id'], 'otp' => $this->sentOtp(), 'device_name' => 'Pixel'])
+            ->assertOk()->assertJsonPath('data.is_new_user', false)->json('data.token');
+
+        $this->withToken($token)->putJson('/api/v1/user/password', ['password' => 'new-password', 'password_confirmation' => 'new-password'])
+            ->assertOk();
+
+        $this->assertTrue(Hash::check('new-password', $user->fresh()->password));
+    }
+
+    public function test_sms_codes_are_limited_to_one_per_minute_per_number(): void
+    {
+        $this->useChannel('sms');
+        Http::fake(['smsmisr.test/*' => Http::response(['code' => '1901'])]);
+
+        $this->postJson('/api/v1/auth/otp/start', ['phone' => '01012345678'])->assertOk();
+        $this->postJson('/api/v1/auth/otp/start', ['phone' => '01012345678'])
+            ->assertStatus(429)->assertJsonPath('error_code', 'OTP_TOO_SOON');
+    }
+
+    public function test_a_refused_sms_is_reported_and_can_be_retried(): void
+    {
+        $this->useChannel('sms');
+        Http::fake(['smsmisr.test/*' => Http::response(['code' => '1902'])]);
+
+        $this->postJson('/api/v1/auth/otp/start', ['phone' => '01012345678'])
+            ->assertStatus(503)->assertJsonPath('error_code', 'SMS_UNAVAILABLE');
+
+        // The failed attempt does not start the cooldown
+        $this->postJson('/api/v1/auth/otp/start', ['phone' => '01012345678'])
+            ->assertStatus(503)->assertJsonPath('error_code', 'SMS_UNAVAILABLE');
+    }
+
+    public function test_older_builds_stay_on_whatsapp_when_sms_is_chosen(): void
+    {
+        $this->useChannel('sms');
+        Http::fake();
+
+        // Senderbot is not configured here, so the WhatsApp path answers "unavailable" - but no SMS goes out
+        $this->postJson('/api/v1/auth/whatsapp/start', ['phone' => '01012345678'])
+            ->assertStatus(503)->assertJsonPath('error_code', 'WHATSAPP_UNAVAILABLE');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_admin_can_switch_the_channel_and_only_to_a_known_one(): void
+    {
+        $this->useChannel('whatsapp');
+        $admin = User::create([
+            'full_name' => 'Admin', 'phone_number' => 'admin-x', 'email' => 'admin@example.com',
+            'password' => Hash::make('secret-pass'), 'role' => 'admin', 'is_active' => true,
+        ]);
+        Admin::create(['user_id' => $admin->id, 'role' => 'super_admin']);
+
+        $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertSee('name="settings[otp_channel]"', false);
+
+        $this->actingAs($admin)->put('/admin/settings', ['settings' => ['otp_channel' => 'pigeon']])
+            ->assertSessionHasErrors('settings.otp_channel');
+
+        $this->actingAs($admin)->put('/admin/settings', ['settings' => ['otp_channel' => 'sms']])->assertRedirect();
+        $this->postJson('/api/v1/auth/methods', ['phone' => '01012345678'])->assertJsonPath('data.otp_channel', 'sms');
+    }
+}

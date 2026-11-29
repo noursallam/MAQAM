@@ -32,6 +32,10 @@ return [
     'auth' => [
         'quick_login_invalid' => 'Quick sign-in is no longer available on this phone. Sign in with your number.',
         'challenge_created' => 'Send the code to our WhatsApp number to receive your sign-in code.',
+        'sms_sent' => 'We texted you a sign-in code.',
+        'sms_unavailable' => 'We could not send the SMS right now. Try again in a moment.',
+        'otp_too_soon' => 'A code was just sent. Wait :seconds seconds before asking for another.',
+        'sms_otp_message' => 'Your MAQAM code: :otp. Valid for :minutes minutes. Do not share it.',
         'signed_in' => 'Signed in successfully.',
         'signed_out' => 'Signed out.',
         'default_name' => 'MAQAM Customer',
