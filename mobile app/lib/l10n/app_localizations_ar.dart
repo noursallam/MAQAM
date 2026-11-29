@@ -22,8 +22,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginTitle => 'تسجيل الدخول';
 
   @override
-  String get loginSubtitle =>
-      'أدخل رقم جوالك. بدون كلمة مرور: ستؤكد الرقم برسالة قصيرة من واتساب.';
+  String get loginSubtitle => 'أدخل رقم جوالك للدخول بكلمة المرور.';
 
   @override
   String get loginPhoneLabel => 'رقم الجوال';
@@ -141,6 +140,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get otpSubtitle => 'وصلتنا رسالتك، وأرسلنا لك الكود على واتساب.';
 
   @override
+  String get otpSubtitleSms => 'أرسلنا لك كود الدخول في رسالة SMS.';
+
+  @override
   String get otpFieldLabel => 'كود الدخول المكوّن من 6 أرقام';
 
   @override
@@ -155,6 +157,9 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get otpNotReceivedPrefix =>
       'لم يصلك الكود؟ تأكد أنك أرسلت من نفس الرقم، ثم ';
+
+  @override
+  String get otpNotReceivedPrefixSms => 'لم يصلك الكود؟ انتظر دقيقة، ثم ';
 
   @override
   String get otpDoNotShare =>
@@ -214,7 +219,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get unlockReason => 'افتح تطبيق مقام';
 
   @override
-  String get unlockUseWhatsapp => 'الدخول بكود واتساب';
+  String get unlockUsePassword => 'الدخول بكلمة المرور';
 
   @override
   String get unlockDifferentAccount => 'ليس حسابك؟ دخول برقم آخر';
@@ -528,14 +533,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get passwordSubmit => 'دخول';
 
   @override
-  String get passwordForgot => 'نسيت كلمة المرور؟ ادخل بكود واتساب';
+  String get passwordForgot => 'نسيت كلمة المرور؟ ادخل بكود تحقق';
 
   @override
   String get setupTitle => 'أكمل بياناتك';
 
   @override
-  String get setupSubtitle =>
-      'اختر اسماً وكلمة مرور لتدخل بهما المرة القادمة دون انتظار كود واتساب.';
+  String get setupSubtitle => 'اختر اسماً وكلمة مرور لتدخل بهما في المرات القادمة.';
 
   @override
   String get setupNameLabel => 'الاسم الكامل';
@@ -624,8 +628,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get setupLater => 'لاحقاً';
 
   @override
-  String get setupNote =>
-      'الدخول بكود واتساب يبقى متاحاً دائماً إذا نسيت كلمة المرور.';
+  String get setupNote => 'إذا نسيت كلمة المرور يمكنك دائماً الدخول بكود تحقق يصلك على رقمك.';
 
   @override
   String get resetTitle => 'كلمة مرور جديدة';

@@ -70,8 +70,12 @@ class _SendCodeScreenState extends State<SendCodeScreen> {
     if (mounted) _showMessage(context.l10n.sendCodeCopied);
   }
 
-  Future<void> _openWhatsapp(Uri url) async {
+  Future<void> _openWhatsapp(Uri? url) async {
     var opened = false;
+    if (url == null) {
+      _showMessage(context.l10n.sendCodeWhatsappMissing);
+      return;
+    }
     try {
       opened = await widget.openUrl(url);
     } on Exception {
@@ -136,7 +140,7 @@ class _SendCodeScreenState extends State<SendCodeScreen> {
                 ),
               SendCodeStatus.waiting => _Waiting(
                   challenge: challenge!,
-                  onCopy: () => _copyCode(challenge.code),
+                  onCopy: () => _copyCode(challenge.code ?? ''),
                   onOpenWhatsapp: () => _openWhatsapp(challenge.whatsappUrl),
                 ),
             },
@@ -163,7 +167,7 @@ class _Waiting extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _CodeCard(code: challenge.code, onCopy: onCopy),
+        _CodeCard(code: challenge.code ?? '', onCopy: onCopy),
         const SizedBox(height: AppSpacing.md),
         FilledButton.icon(
           style: FilledButton.styleFrom(backgroundColor: AppColors.whatsapp),

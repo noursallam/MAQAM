@@ -151,7 +151,7 @@ void main() {
                   'expires_in_seconds': 600,
                   'poll_interval_seconds': 4,
                 },
-              '/auth/whatsapp/check' => {'otp_sent': true, 'otp_expires_in_seconds': 300},
+              '/auth/otp/check' => {'otp_sent': true, 'otp_expires_in_seconds': 300},
               _ => {'phone_number': '01212345678'},
             },
           });
@@ -164,8 +164,8 @@ void main() {
       final signIn = await repository.verifyOtp(challengeId: challenge.id, otp: '654321');
 
       expect(sent.map((r) => r.url.path.split('/v1').last),
-          ['/user/phone/start', '/auth/whatsapp/check', '/user/phone/verify']);
-      expect(jsonDecode(sent.first.body), {'phone': '01212345678'});
+          ['/user/phone/start', '/auth/otp/check', '/user/phone/verify']);
+      expect(jsonDecode(sent.first.body), {'phone': '01212345678', 'any_channel': true});
       expect(challenge.code, 'MAQAM-111222');
       expect(validFor, const Duration(minutes: 5));
       expect(signIn.session.token, 'saved');

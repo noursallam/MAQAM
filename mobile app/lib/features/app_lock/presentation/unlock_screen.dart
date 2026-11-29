@@ -21,7 +21,7 @@ class UnlockScreen extends StatefulWidget {
     this.usesPin = false,
     this.onPin,
     this.pinAttemptsLeft,
-    required this.onUseWhatsapp,
+    required this.onUsePassword,
     required this.onDifferentAccount,
     this.kind = BiometricKind.other,
     this.onBrowseAsGuest,
@@ -55,7 +55,8 @@ class UnlockScreen extends StatefulWidget {
 
   /// How many wrong PINs are still allowed, read when the screen opens.
   final Future<int> Function()? pinAttemptsLeft;
-  final VoidCallback onUseWhatsapp;
+  /// Sign in with number and password instead (which offers a code if forgotten).
+  final VoidCallback onUsePassword;
   final VoidCallback onDifferentAccount;
 
   @override
@@ -215,8 +216,8 @@ class _UnlockScreenState extends State<UnlockScreen> {
                           ],
                           TextButton(
                             style: TextButton.styleFrom(foregroundColor: AppColors.goldBright),
-                            onPressed: widget.onUseWhatsapp,
-                            child: Text(l10n.unlockUseWhatsapp),
+                            onPressed: widget.onUsePassword,
+                            child: Text(l10n.unlockUsePassword),
                           ),
                           TextButton(
                             style: TextButton.styleFrom(

@@ -132,6 +132,9 @@ class OverriddenLocalizations extends AppLocalizations {
   String get otpSubtitle => _texts['otpSubtitle'] ?? _base.otpSubtitle;
 
   @override
+  String get otpSubtitleSms => _texts['otpSubtitleSms'] ?? _base.otpSubtitleSms;
+
+  @override
   String get otpFieldLabel => _texts['otpFieldLabel'] ?? _base.otpFieldLabel;
 
   @override
@@ -145,6 +148,9 @@ class OverriddenLocalizations extends AppLocalizations {
 
   @override
   String get otpNotReceivedPrefix => _texts['otpNotReceivedPrefix'] ?? _base.otpNotReceivedPrefix;
+
+  @override
+  String get otpNotReceivedPrefixSms => _texts['otpNotReceivedPrefixSms'] ?? _base.otpNotReceivedPrefixSms;
 
   @override
   String get otpDoNotShare => _texts['otpDoNotShare'] ?? _base.otpDoNotShare;
@@ -195,7 +201,7 @@ class OverriddenLocalizations extends AppLocalizations {
   String get unlockReason => _texts['unlockReason'] ?? _base.unlockReason;
 
   @override
-  String get unlockUseWhatsapp => _texts['unlockUseWhatsapp'] ?? _base.unlockUseWhatsapp;
+  String get unlockUsePassword => _texts['unlockUsePassword'] ?? _base.unlockUsePassword;
 
   @override
   String get unlockDifferentAccount => _texts['unlockDifferentAccount'] ?? _base.unlockDifferentAccount;

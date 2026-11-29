@@ -7,7 +7,15 @@ import 'package:maqam_app/features/auth/presentation/send_code_controller.dart';
 const _tick = Duration(milliseconds: 5);
 
 class _Repository implements AuthRepository {
-  _Repository({this.startError, required this.checks, this.validFor = const Duration(minutes: 10)});
+  _Repository({
+    this.startError,
+    required this.checks,
+    this.validFor = const Duration(minutes: 10),
+    this.smsValidFor,
+  });
+
+  /// Set to answer like the SMS channel: the code is sent with the start.
+  final Duration? smsValidFor;
 
   final ApiException? startError;
 
@@ -20,6 +28,14 @@ class _Repository implements AuthRepository {
   Future<WhatsappChallenge> startChallenge(String phone) async {
     starts++;
     if (startError != null) throw startError!;
+    if (smsValidFor != null) {
+      return WhatsappChallenge(
+        id: 'c$starts',
+        channel: OtpChannel.sms,
+        validFor: smsValidFor!,
+        otpValidFor: smsValidFor,
+      );
+    }
     return WhatsappChallenge(
       id: 'c$starts',
       code: 'MAQAM-1',
@@ -44,6 +60,20 @@ class _Repository implements AuthRepository {
 Future<void> _wait([int ticks = 20]) => Future<void>.delayed(_tick * ticks);
 
 void main() {
+  test('over SMS the code is already sent, so it moves straight to code entry', () async {
+    final repository = _Repository(checks: [], smsValidFor: const Duration(minutes: 5));
+    final controller = SendCodeController(repository, '01012345678', purpose: SignInPurpose.resetPassword);
+    addTearDown(controller.dispose);
+
+    await controller.start();
+
+    expect(controller.ticket!.challengeId, 'c1');
+    expect(controller.ticket!.channel, OtpChannel.sms);
+    expect(controller.ticket!.purpose, SignInPurpose.resetPassword);
+    expect(controller.ticket!.validFor, const Duration(minutes: 5));
+    expect(controller.status, isNot(SendCodeStatus.waiting), reason: 'nothing to poll for');
+  });
+
   test('keeps polling through a dropped connection until the code is sent', () async {
     final controller = SendCodeController(
       _Repository(checks: [

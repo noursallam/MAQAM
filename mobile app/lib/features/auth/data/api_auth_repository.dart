@@ -35,25 +35,31 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<WhatsappChallenge> startChallenge(String phone) async {
-    final data = await _api.post('/auth/whatsapp/start', body: {'phone': phone}) as Map<String, dynamic>;
+    final data = await _api.post('/auth/otp/start', body: {'phone': phone}) as Map<String, dynamic>;
     return challengeFromJson(data);
   }
 
   @override
   Future<Duration?> checkChallenge(String challengeId) async {
-    final data = await _api.post('/auth/whatsapp/check', body: {'challenge_id': challengeId})
+    final data = await _api.post('/auth/otp/check', body: {'challenge_id': challengeId})
         as Map<String, dynamic>;
     return otpValidityFromJson(data);
   }
 
-  /// The answer to starting a WhatsApp challenge, for sign-in or a new number.
-  static WhatsappChallenge challengeFromJson(Map<String, dynamic> data) => WhatsappChallenge(
-        id: data['challenge_id'] as String,
-        code: data['code'] as String,
-        whatsappUrl: Uri.parse(data['whatsapp_url'] as String),
-        validFor: Duration(seconds: data['expires_in_seconds'] as int),
-        pollInterval: Duration(seconds: data['poll_interval_seconds'] as int? ?? 4),
-      );
+  /// The answer to starting verification, for sign-in or a new number: a WhatsApp
+  /// challenge to send, or (SMS) a code that is already on its way.
+  static WhatsappChallenge challengeFromJson(Map<String, dynamic> data) {
+    final url = data['whatsapp_url'] as String?;
+    return WhatsappChallenge(
+      id: data['challenge_id'] as String,
+      channel: OtpChannel.fromJson(data['channel']),
+      code: data['code'] as String?,
+      whatsappUrl: url == null ? null : Uri.parse(url),
+      validFor: Duration(seconds: data['expires_in_seconds'] as int? ?? 600),
+      pollInterval: Duration(seconds: data['poll_interval_seconds'] as int? ?? 4),
+      otpValidFor: otpValidityFromJson(data),
+    );
+  }
 
   /// Null while the customer's message has not arrived.
   static Duration? otpValidityFromJson(Map<String, dynamic> data) => data['otp_sent'] == true
@@ -62,7 +68,7 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<SignIn> verifyOtp({required String challengeId, required String otp}) async {
-    final data = await _api.post('/auth/whatsapp/verify', body: {
+    final data = await _api.post('/auth/otp/verify', body: {
       'challenge_id': challengeId,
       'otp': otp,
       ...await _device(),

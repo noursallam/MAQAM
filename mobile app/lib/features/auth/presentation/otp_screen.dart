@@ -74,7 +74,12 @@ class _OtpScreenState extends State<OtpScreen> {
           trailing: const AuthStepLabel(step: 3),
           footer: const _DoNotShareNotice(),
           children: [
-            AuthStepHeader(title: l10n.otpTitle, subtitle: TextSpan(text: l10n.otpSubtitle)),
+            AuthStepHeader(
+              title: l10n.otpTitle,
+              subtitle: TextSpan(
+                text: widget.ticket.channel == OtpChannel.sms ? l10n.otpSubtitleSms : l10n.otpSubtitle,
+              ),
+            ),
             const SizedBox(height: AppSpacing.xxl),
             _OtpField(
               controller: _otp,
@@ -122,7 +127,9 @@ class _OtpScreenState extends State<OtpScreen> {
             const SizedBox(height: AppSpacing.md),
             Text.rich(
               TextSpan(
-                text: l10n.otpNotReceivedPrefix,
+                text: widget.ticket.channel == OtpChannel.sms
+                    ? l10n.otpNotReceivedPrefixSms
+                    : l10n.otpNotReceivedPrefix,
                 children: [
                   // A widget span keeps the link inline but still a real button.
                   WidgetSpan(

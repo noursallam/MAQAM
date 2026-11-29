@@ -22,8 +22,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginTitle => 'Sign in';
 
   @override
-  String get loginSubtitle =>
-      'Enter your mobile number. No password: you confirm it with a short WhatsApp message.';
+  String get loginSubtitle => 'Enter your mobile number to sign in with your password.';
 
   @override
   String get loginPhoneLabel => 'Mobile number';
@@ -146,6 +145,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'We got your message and sent the code to you on WhatsApp.';
 
   @override
+  String get otpSubtitleSms => 'We texted your sign-in code to you by SMS.';
+
+  @override
   String get otpFieldLabel => '6-digit sign-in code';
 
   @override
@@ -160,6 +162,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get otpNotReceivedPrefix =>
       'Didn\'t get the code? Make sure you sent from the same number, then ';
+
+  @override
+  String get otpNotReceivedPrefixSms => 'Didn\'t get the code? Wait a minute, then ';
 
   @override
   String get otpDoNotShare =>
@@ -222,7 +227,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unlockReason => 'Unlock MAQAM';
 
   @override
-  String get unlockUseWhatsapp => 'Sign in with a WhatsApp code';
+  String get unlockUsePassword => 'Sign in with your password';
 
   @override
   String get unlockDifferentAccount => 'Not you? Sign in with another number';
@@ -538,15 +543,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordSubmit => 'Sign in';
 
   @override
-  String get passwordForgot =>
-      'Forgot your password? Sign in with a WhatsApp code';
+  String get passwordForgot => 'Forgot your password? Sign in with a verification code';
 
   @override
   String get setupTitle => 'Complete your details';
 
   @override
-  String get setupSubtitle =>
-      'Choose a name and a password to sign in next time without waiting for a WhatsApp code.';
+  String get setupSubtitle => 'Choose a name and a password to sign in with next time.';
 
   @override
   String get setupNameLabel => 'Full name';
@@ -640,8 +643,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupLater => 'Later';
 
   @override
-  String get setupNote =>
-      'Signing in with a WhatsApp code is always available if you forget your password.';
+  String get setupNote => 'If you forget your password you can always sign in with a code sent to your number.';
 
   @override
   String get resetTitle => 'New password';

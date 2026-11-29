@@ -420,7 +420,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             }
             await finishSignIn();
           },
-          onSkip: finishSignIn,
+          // No skip: a password is what lets the customer sign in next time without a code.
         ),
       ),
       GoRoute(
@@ -431,7 +431,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             await ref.read(authRepositoryProvider).setPassword(password);
             await finishSignIn();
           },
-          onSkip: finishSignIn,
         ),
       ),
       GoRoute(
@@ -515,12 +514,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 if (unlocked && context.mounted) context.go(AppRoutes.home);
                 return unlocked;
               },
-              onUseWhatsapp: () => session?.phone == null
-                  ? context.push(AppRoutes.login)
-                  : context.push(
-                      AppRoutes.sendCode,
-                      extra: (phone: session!.phone!, purpose: SignInPurpose.signIn),
-                    ),
+              // Number and password; the password screen offers a code if it is forgotten too.
+              onUsePassword: () => session?.phone == null
+                  ? context.push(AppRoutes.loginManually)
+                  : context.push(AppRoutes.password, extra: session!.phone!),
               onDifferentAccount: () async {
                 await forgetCustomer();
                 // Signing out returns to the start; go one step further to phone entry.
@@ -558,12 +555,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                 if (!await appLock.unlock(context.l10n.unlockReason)) return false;
                 return context.mounted && await signInAgain(context);
               },
-              onUseWhatsapp: () => credential?.phone == null
+              onUsePassword: () => credential?.phone == null
                   ? context.push(AppRoutes.loginManually)
-                  : context.push(
-                      AppRoutes.sendCode,
-                      extra: (phone: credential!.phone!, purpose: SignInPurpose.signIn),
-                    ),
+                  : context.push(AppRoutes.password, extra: credential!.phone!),
               onDifferentAccount: () async {
                 await forgetCustomer();
                 router.go(AppRoutes.loginManually);

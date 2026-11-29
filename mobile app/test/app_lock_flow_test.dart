@@ -27,6 +27,12 @@ Future<void> _receiveAndEnterOtp(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _enterPassword(WidgetTester tester, String password) async {
+  await tester.enterText(find.byType(TextField).first, password);
+  await tester.tap(find.text('دخول'));
+  await tester.pumpAndSettle();
+}
+
 Future<TestApp> _pumpLocked(WidgetTester tester, {List<bool> answers = const [false]}) {
   return pumpApp(
     tester,
@@ -131,9 +137,10 @@ void main() {
     expect(find.text('مفتاح تجريبي'), findsOneWidget);
   });
 
-  testWidgets('five wrong PINs block it until a WhatsApp sign-in', (tester) async {
+  testWidgets('five wrong PINs block it until a sign-in with the password', (tester) async {
     final app = await pumpApp(tester, biometricPreference: BiometricPreference.undecided);
     await _signIn(tester);
+    app.auth.passwordAccounts['01012345678'] = 'pass-1234';
     await tester.tap(find.text('إنشاء رمز PIN'));
     await tester.pumpAndSettle();
     await typePin(tester, '1234');
@@ -151,10 +158,9 @@ void main() {
     expect(find.widgetWithText(InkWell, '1'), findsNothing);
     expect(app.store.values['app_pin_failures'], '5');
 
-    await tester.tap(find.text('الدخول بكود واتساب'));
-    await tester.pump();
-    await tester.pump();
-    await _receiveAndEnterOtp(tester);
+    await tester.tap(find.text('الدخول بكلمة المرور'));
+    await tester.pumpAndSettle();
+    await _enterPassword(tester, 'pass-1234');
 
     expect(find.text('مفتاح تجريبي'), findsOneWidget);
     expect(app.store.values.containsKey('app_pin_failures'), isFalse);
@@ -190,19 +196,20 @@ void main() {
     expect(find.text('مفتاح تجريبي'), findsOneWidget);
   });
 
-  testWidgets('a locked app can be opened with a WhatsApp code instead', (tester) async {
+  testWidgets('a locked app can be opened with the password instead', (tester) async {
     final app = await _pumpLocked(tester);
+    app.auth.passwordAccounts['01012345678'] = 'pass-1234';
 
-    await tester.tap(find.text('الدخول بكود واتساب'));
-    await tester.pump();
-    await tester.pump();
-    expect(app.auth.startedPhone, '01012345678');
+    await tester.tap(find.text('الدخول بكلمة المرور'));
+    await tester.pumpAndSettle();
+    expect(find.text('أدخل كلمة المرور'), findsOneWidget);
+    expect(app.auth.startedPhone, isNull, reason: 'no code is needed when the password is known');
 
-    await _receiveAndEnterOtp(tester);
+    await _enterPassword(tester, 'pass-1234');
 
     // Already enabled, so no second offer; the new token replaced the old one.
     expect(find.text('مفتاح تجريبي'), findsOneWidget);
-    expect(app.store.values['session'], contains('token-1'));
+    expect(app.store.values['session'], contains('password-token'));
     expect(app.store.values.containsKey('biometric_lock'), isFalse,
         reason: 'the in-memory preference came from the override, nothing rewrote it');
   });

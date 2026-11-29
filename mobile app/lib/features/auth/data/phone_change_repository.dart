@@ -20,13 +20,14 @@ class PhoneChangeRepository implements AuthRepository {
   @override
   Future<WhatsappChallenge> startChallenge(String phone) async =>
       ApiAuthRepository.challengeFromJson(
-        await _api.post('/user/phone/start', body: {'phone': phone}) as Map<String, dynamic>,
+        // any_channel: this build handles SMS as well as WhatsApp
+        await _api.post('/user/phone/start', body: {'phone': phone, 'any_channel': true}) as Map<String, dynamic>,
       );
 
   @override
   Future<Duration?> checkChallenge(String challengeId) async =>
       ApiAuthRepository.otpValidityFromJson(
-        await _api.post('/auth/whatsapp/check', body: {'challenge_id': challengeId})
+        await _api.post('/auth/otp/check', body: {'challenge_id': challengeId})
             as Map<String, dynamic>,
       );
 

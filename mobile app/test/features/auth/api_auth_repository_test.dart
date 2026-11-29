@@ -7,6 +7,7 @@ import 'package:maqam_app/core/network/api_client.dart';
 import 'package:maqam_app/core/network/api_exception.dart';
 import 'package:maqam_app/core/storage/key_value_store.dart';
 import 'package:maqam_app/features/auth/data/api_auth_repository.dart';
+import 'package:maqam_app/features/auth/domain/whatsapp_challenge.dart';
 
 http.Response _json(Object? data, {int status = 200, bool success = true, String? code}) =>
     http.Response.bytes(
@@ -42,12 +43,40 @@ void main() {
     final challenge = await repository.startChallenge('01012345678');
 
     expect(sent.method, 'POST');
-    expect(sent.url.path, endsWith('/auth/whatsapp/start'));
+    expect(sent.url.path, endsWith('/auth/otp/start'));
     expect(jsonDecode(sent.body), {'phone': '01012345678'});
     expect(challenge.code, 'MAQAM-482913');
     expect(challenge.validFor, const Duration(minutes: 10));
     expect(challenge.pollInterval, const Duration(seconds: 4));
-    expect(challenge.whatsappUrl.host, 'wa.me');
+    expect(challenge.whatsappUrl?.host, 'wa.me');
+    expect(challenge.channel, OtpChannel.whatsapp);
+    expect(challenge.otpValidFor, isNull, reason: 'over WhatsApp the code comes after the customer writes');
+  });
+
+  test('an SMS start means the code is already on its way', () async {
+    final repository = ApiAuthRepository(
+      ApiClient(
+        httpClient: MockClient((request) async => _json({
+              'channel': 'sms',
+              'challenge_id': 'sms-1',
+              'code': null,
+              'whatsapp_number': null,
+              'whatsapp_url': null,
+              'expires_in_seconds': 300,
+              'poll_interval_seconds': null,
+              'otp_sent': true,
+              'otp_expires_in_seconds': 300,
+            })),
+      ),
+      InMemoryKeyValueStore(),
+    );
+
+    final challenge = await repository.startChallenge('01012345678');
+
+    expect(challenge.channel, OtpChannel.sms);
+    expect(challenge.code, isNull);
+    expect(challenge.whatsappUrl, isNull);
+    expect(challenge.otpValidFor, const Duration(minutes: 5));
   });
 
   test('reports whether the sign-in code has been sent yet', () async {

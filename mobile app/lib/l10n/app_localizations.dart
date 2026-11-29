@@ -125,7 +125,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'أدخل رقم جوالك. بدون كلمة مرور: ستؤكد الرقم برسالة قصيرة من واتساب.'**
+  /// **'أدخل رقم جوالك للدخول بكلمة المرور.'**
   String get loginSubtitle;
 
   /// No description provided for @loginPhoneLabel.
@@ -344,6 +344,12 @@ abstract class AppLocalizations {
   /// **'وصلتنا رسالتك، وأرسلنا لك الكود على واتساب.'**
   String get otpSubtitle;
 
+  /// No description provided for @otpSubtitleSms.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسلنا لك كود الدخول في رسالة SMS.'**
+  String get otpSubtitleSms;
+
   /// No description provided for @otpFieldLabel.
   ///
   /// In ar, this message translates to:
@@ -373,6 +379,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لم يصلك الكود؟ تأكد أنك أرسلت من نفس الرقم، ثم '**
   String get otpNotReceivedPrefix;
+
+  /// No description provided for @otpNotReceivedPrefixSms.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يصلك الكود؟ انتظر دقيقة، ثم '**
+  String get otpNotReceivedPrefixSms;
 
   /// No description provided for @otpDoNotShare.
   ///
@@ -476,11 +488,11 @@ abstract class AppLocalizations {
   /// **'افتح تطبيق مقام'**
   String get unlockReason;
 
-  /// No description provided for @unlockUseWhatsapp.
+  /// No description provided for @unlockUsePassword.
   ///
   /// In ar, this message translates to:
-  /// **'الدخول بكود واتساب'**
-  String get unlockUseWhatsapp;
+  /// **'الدخول بكلمة المرور'**
+  String get unlockUsePassword;
 
   /// No description provided for @unlockDifferentAccount.
   ///
@@ -1061,7 +1073,7 @@ abstract class AppLocalizations {
   /// No description provided for @passwordForgot.
   ///
   /// In ar, this message translates to:
-  /// **'نسيت كلمة المرور؟ ادخل بكود واتساب'**
+  /// **'نسيت كلمة المرور؟ ادخل بكود تحقق'**
   String get passwordForgot;
 
   /// No description provided for @setupTitle.
@@ -1073,7 +1085,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'اختر اسماً وكلمة مرور لتدخل بهما المرة القادمة دون انتظار كود واتساب.'**
+  /// **'اختر اسماً وكلمة مرور لتدخل بهما في المرات القادمة.'**
   String get setupSubtitle;
 
   /// No description provided for @setupNameLabel.
@@ -1247,7 +1259,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupNote.
   ///
   /// In ar, this message translates to:
-  /// **'الدخول بكود واتساب يبقى متاحاً دائماً إذا نسيت كلمة المرور.'**
+  /// **'إذا نسيت كلمة المرور يمكنك دائماً الدخول بكود تحقق يصلك على رقمك.'**
   String get setupNote;
 
   /// No description provided for @resetTitle.

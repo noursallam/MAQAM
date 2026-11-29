@@ -70,17 +70,17 @@ void main() {
     expect(app.store.values['session'], contains('أحمد محمود'));
   });
 
-  testWidgets('completing details can be put off', (tester) async {
+  testWidgets('a password must be chosen before carrying on', (tester) async {
     final app = await pumpApp(tester);
     app.auth.whatsappAccountHasPassword = false;
 
     await _enterPhone(tester);
     await _passWhatsapp(tester);
-    await tester.tap(find.text('لاحقاً'));
-    await tester.pumpAndSettle();
 
+    // Without a password the next sign-in would need a code again, so there is no "later".
+    expect(find.text('لاحقاً'), findsNothing);
+    expect(find.text('حفظ ومتابعة'), findsOneWidget);
     expect(app.auth.savedPassword, isNull);
-    expect(find.text('وصل حديثاً'), findsOneWidget);
   });
 
   testWidgets('a returning customer signs in with their password', (tester) async {
@@ -113,7 +113,7 @@ void main() {
     app.auth.passwordAccounts[_phone] = 'forgotten';
 
     await _enterPhone(tester);
-    await tester.tap(find.text('نسيت كلمة المرور؟ ادخل بكود واتساب'));
+    await tester.tap(find.text('نسيت كلمة المرور؟ ادخل بكود تحقق'));
     await tester.pump();
     await tester.pump();
     expect(app.auth.startedPhone, _phone);

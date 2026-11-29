@@ -19,7 +19,7 @@ class AccountSetupScreen extends StatefulWidget {
     required this.askForName,
     this.initialName,
     required this.onSubmit,
-    required this.onSkip,
+    this.onSkip,
   });
 
   /// True for a first-time customer; false when only replacing a password.
@@ -34,7 +34,8 @@ class AccountSetupScreen extends StatefulWidget {
     String? governorate,
     String? area,
   }) onSubmit;
-  final VoidCallback onSkip;
+  /// Null when a password is required before carrying on.
+  final VoidCallback? onSkip;
 
   @override
   State<AccountSetupScreen> createState() => _AccountSetupScreenState();
@@ -114,11 +115,13 @@ class _AccountSetupScreenState extends State<AccountSetupScreen> {
 
     return AuthStepScaffold(
       showBack: false,
-      trailing: TextButton(
-        style: TextButton.styleFrom(foregroundColor: theme.colorScheme.onSurfaceVariant),
-        onPressed: _busy ? null : widget.onSkip,
-        child: Text(l10n.setupLater),
-      ),
+      trailing: widget.onSkip == null
+          ? null
+          : TextButton(
+              style: TextButton.styleFrom(foregroundColor: theme.colorScheme.onSurfaceVariant),
+              onPressed: _busy ? null : widget.onSkip,
+              child: Text(l10n.setupLater),
+            ),
       footer: Text(
         l10n.setupNote,
         textAlign: TextAlign.center,
