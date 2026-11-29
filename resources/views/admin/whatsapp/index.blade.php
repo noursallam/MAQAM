@@ -9,34 +9,41 @@
         <p class="ui-muted">{{ __('admin.whatsapp.not_configured') }}</p>
     </div>
 @else
-<div class="grid gap-6 xl:grid-cols-3" x-data="whatsappLink()" x-init="refresh()">
+<div class="grid gap-6 xl:grid-cols-3" x-data="whatsappLink()" x-init="refresh(); watch()" @visibilitychange.document="watch()">
     <div class="ui-card-static p-6 xl:col-span-2">
         <div class="flex items-start justify-between gap-4">
             <div>
-                <h2 class="ui-section-title" x-text="loading ? @js(__('admin.whatsapp.checking')) : (connected ? @js(__('admin.whatsapp.connected')) : @js(__('admin.whatsapp.disconnected')))"></h2>
-                <p class="ui-muted mt-1" x-show="!loading" x-text="connected ? @js(__('admin.whatsapp.connected_hint')) : @js(__('admin.whatsapp.disconnected_hint'))"></p>
+                <h2 class="ui-section-title" x-text="loading ? @js(__('admin.whatsapp.checking')) : labels[state]"></h2>
+                <p class="ui-muted mt-1" x-show="!loading" x-text="hints[state]"></p>
             </div>
-            <span class="ui-badge" x-show="!loading" :class="connected ? 'ui-badge-ok' : 'ui-badge-warn'" x-text="connected ? @js(__('admin.whatsapp.connected')) : @js(__('admin.whatsapp.disconnected'))"></span>
+            <span class="ui-badge" x-show="!loading" :class="state === 'connected' ? 'ui-badge-ok' : 'ui-badge-warn'" x-text="labels[state]"></span>
         </div>
 
         <p class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" x-show="error" x-text="error" x-cloak></p>
 
-        <div class="mt-6" x-show="connected" x-cloak>
+        {{-- What Senderbot reports, so a dropped link can be traced --}}
+        <dl class="mt-4 grid gap-x-6 gap-y-1 text-xs ui-muted sm:grid-cols-2" x-show="!loading && state !== 'connected'" x-cloak>
+            <div x-show="lastDisconnect"><dt class="inline font-medium">{{ __('admin.whatsapp.last_disconnect') }}:</dt> <dd class="inline" dir="ltr" x-text="lastDisconnect"></dd></div>
+            <div><dt class="inline font-medium">{{ __('admin.whatsapp.raw_status') }}:</dt> <dd class="inline" dir="ltr" x-text="rawStatus || '—'"></dd></div>
+            <div x-show="checkedAt"><dt class="inline font-medium">{{ __('admin.whatsapp.checked_at') }}:</dt> <dd class="inline" dir="ltr" x-text="checkedAt"></dd></div>
+        </dl>
+
+        <div class="mt-6" x-show="state === 'connected' || (state === 'reconnecting' && phone)" x-cloak>
             <div class="rounded-xl border border-[#E6E6EA] bg-[#F4F4F5] p-4 text-sm">
                 <div class="font-medium" x-text="name || '—'"></div>
                 <div class="ui-muted" dir="ltr" x-text="phone ? '+' + phone : ''"></div>
             </div>
-            <button type="button" class="ui-btn ui-btn-dark !bg-red-600 !border-red-600 mt-4" @click="disconnect()" :disabled="busy">{{ __('admin.whatsapp.disconnect') }}</button>
+            <button type="button" class="ui-btn ui-btn-dark !bg-red-600 !border-red-600 mt-4" x-show="state === 'connected'" @click="disconnect()" :disabled="busy">{{ __('admin.whatsapp.disconnect') }}</button>
         </div>
 
-        <div class="mt-6" x-show="!loading && !connected" x-cloak>
+        <div class="mt-6" x-show="!loading && state !== 'connected'" x-cloak>
             <div class="flex flex-col items-center gap-3" x-show="qr">
                 <img :src="qr" alt="QR" class="h-72 w-72 rounded-xl border border-[#E6E6EA] bg-white p-2">
                 <p class="ui-muted">{{ __('admin.whatsapp.waiting_scan') }}</p>
             </div>
             <div class="mt-4 flex flex-wrap justify-center gap-2">
                 <button type="button" class="ui-btn ui-btn-primary" @click="connect()" :disabled="busy"
-                        x-text="busy ? @js(__('admin.whatsapp.generating')) : (qr ? @js(__('admin.whatsapp.refresh_qr')) : @js(__('admin.whatsapp.generate_qr')))"></button>
+                        x-text="busy ? @js(__('admin.whatsapp.generating')) : (qr ? @js(__('admin.whatsapp.refresh_qr')) : (state === 'reconnecting' ? @js(__('admin.whatsapp.link_again')) : @js(__('admin.whatsapp.generate_qr'))))"></button>
                 <button type="button" class="ui-btn ui-btn-ghost text-red-700" @click="reset()" :disabled="busy">{{ __('admin.whatsapp.reset') }}</button>
             </div>
             <p class="ui-muted mt-3 text-center">{{ __('admin.whatsapp.reset_hint') }}</p>
@@ -61,55 +68,84 @@ function whatsappLink() {
     return {
         loading: true,
         busy: false,
-        connected: false,
+        state: 'disconnected',
+        rawStatus: '',
+        lastDisconnect: null,
+        checkedAt: '',
         phone: null,
         name: null,
         qr: null,
         error: '',
         timer: null,
+        labels: {
+            connected: @js(__('admin.whatsapp.connected')),
+            reconnecting: @js(__('admin.whatsapp.reconnecting')),
+            not_loaded: @js(__('admin.whatsapp.not_loaded')),
+            disconnected: @js(__('admin.whatsapp.disconnected')),
+        },
+        hints: {
+            connected: @js(__('admin.whatsapp.connected_hint')),
+            reconnecting: @js(__('admin.whatsapp.reconnecting_hint')),
+            not_loaded: @js(__('admin.whatsapp.not_loaded_hint')),
+            disconnected: @js(__('admin.whatsapp.disconnected_hint')),
+        },
 
-        async call(url, method = 'GET') {
+        async call(url, method = 'GET', body = null) {
             const res = await fetch(url, {
                 method,
                 headers: {
                     'Accept': 'application/json',
+                    'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                 },
+                body: body ? JSON.stringify(body) : null,
             });
-            const body = await res.json().catch(() => ({}));
-            if (!res.ok || !body.ok) {
-                throw new Error(body.message || @js(__('admin.whatsapp.error')));
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+                const err = new Error(data.message || @js(__('admin.whatsapp.error')));
+                err.data = data;
+                throw err;
             }
-            return body;
+            return data;
         },
 
         async refresh() {
             try {
                 const s = await this.call(@js(route('admin.whatsapp.status')));
-                this.connected = s.connected;
+                this.state = this.labels[s.state] ? s.state : (s.connected ? 'connected' : 'disconnected');
+                this.rawStatus = s.status;
+                this.lastDisconnect = s.last_disconnect;
                 this.phone = s.phone;
                 this.name = s.name;
-                if (s.connected) {
+                this.checkedAt = new Date().toLocaleTimeString();
+                if (this.state === 'connected') {
                     this.qr = null;
-                    this.stopPolling();
                 }
                 this.error = '';
             } catch (e) {
                 this.error = e.message;
             } finally {
                 this.loading = false;
+                this.watch();
             }
         },
 
-        async connect() {
+        async connect(force = false) {
             this.busy = true;
             this.error = '';
             try {
-                const r = await this.call(@js(route('admin.whatsapp.connect')), 'POST');
+                const r = await this.call(@js(route('admin.whatsapp.connect')), 'POST', force ? { force: true } : null);
                 this.qr = r.qr;
-                this.startPolling();
+                this.watch();
             } catch (e) {
-                this.error = e.message;
+                if (e.data && e.data.needs_confirm) {
+                    this.busy = false;
+                    if (confirm(e.message)) return this.connect(true);
+                } else if (e.data && e.data.state === 'connected') {
+                    await this.refresh();
+                } else {
+                    this.error = e.message;
+                }
             } finally {
                 this.busy = false;
             }
@@ -122,7 +158,7 @@ function whatsappLink() {
             try {
                 const r = await this.call(@js(route('admin.whatsapp.reset')), 'POST');
                 this.qr = r.qr;
-                this.startPolling();
+                this.watch();
             } catch (e) {
                 this.error = e.message;
             } finally {
@@ -136,7 +172,7 @@ function whatsappLink() {
             this.error = '';
             try {
                 await this.call(@js(route('admin.whatsapp.disconnect')), 'DELETE');
-                this.connected = false;
+                this.state = 'disconnected';
                 this.phone = this.name = null;
             } catch (e) {
                 this.error = e.message;
@@ -145,14 +181,13 @@ function whatsappLink() {
             }
         },
 
-        startPolling() {
-            this.stopPolling();
-            this.timer = setInterval(() => this.refresh(), 3000);
-        },
-
-        stopPolling() {
-            clearInterval(this.timer);
-            this.timer = null;
+        // Keeps checking while the page is open, so a drop or a recovery shows up
+        // without a reload: fast while a QR waits to be scanned, slow otherwise.
+        watch() {
+            clearTimeout(this.timer);
+            if (document.hidden) return;
+            const wait = this.qr && this.state !== 'connected' ? 3000 : 15000;
+            this.timer = setTimeout(() => this.refresh(), wait);
         },
     };
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\WhatsApp\SenderBotService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 use Throwable;
@@ -31,9 +32,27 @@ class WhatsAppController extends Controller
         }
     }
 
-    public function connect(): JsonResponse
+    /**
+     * Pairing starts by deleting the current session, so it refuses while a number is
+     * linked or a paired session is only reconnecting, unless the admin confirms.
+     */
+    public function connect(Request $request): JsonResponse
     {
         try {
+            if (! $request->boolean('force')) {
+                $status = $this->senderBot->status();
+
+                if ($status['state'] === 'connected') {
+                    return response()->json(['ok' => false, 'state' => 'connected', 'message' => __('admin.whatsapp.already_connected')], 409);
+                }
+
+                if ($status['state'] === 'reconnecting') {
+                    return response()->json(['ok' => false, 'state' => 'reconnecting', 'needs_confirm' => true, 'message' => __('admin.whatsapp.repair_confirm')], 409);
+                }
+            }
+
+            Cache::forget('senderbot.linked_phone');
+
             return response()->json(['ok' => true, 'qr' => $this->senderBot->startPairing()]);
         } catch (Throwable $e) {
             return $this->unreachable($e);

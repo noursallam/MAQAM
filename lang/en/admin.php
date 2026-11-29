@@ -883,6 +883,16 @@ return [
         'step_2' => 'Go to Settings → Linked devices → Link a device.',
         'step_3' => 'Point the phone at the QR code on this page.',
         'error' => 'Could not reach the WhatsApp service.',
+        'reconnecting' => 'Reconnecting',
+        'reconnecting_hint' => 'The number is still paired but the connection dropped. It usually comes back on its own within a minute — don\'t scan a new QR yet.',
+        'not_loaded' => 'Not running on Senderbot',
+        'not_loaded_hint' => 'Senderbot is not running this session (it may have restarted). Restart Senderbot to load it back, or link the number again.',
+        'link_again' => 'Link again with a new QR',
+        'already_connected' => 'The number is already linked.',
+        'repair_confirm' => 'The number is still paired and only reconnecting. A new QR deletes this pairing and you will have to scan again. Continue?',
+        'last_disconnect' => 'Last disconnect',
+        'raw_status' => 'Senderbot status',
+        'checked_at' => 'Checked at',
     ],
 
     'settings' => [

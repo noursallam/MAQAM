@@ -2,6 +2,7 @@
 
 namespace App\Services\WhatsApp;
 
+use App\Support\Phone;
 use Endroid\QrCode\QrCode as EndroidQrCode;
 use Endroid\QrCode\Writer\PngWriter;
 use Exception;
@@ -72,7 +73,15 @@ class SenderBotService
     /**
      * Current state of the WhatsApp session.
      *
-     * @return array{exists: bool, connected: bool, status: string, phone: ?string, name: ?string}
+     * `state` is what the panel shows:
+     * - connected: a number is paired and the session is live
+     * - reconnecting: a number was paired (its keys are still there) but the socket is
+     *   down for now; Senderbot may bring it back, so pairing again would throw it away
+     * - not_loaded: Senderbot has no such session in memory (never created, or it
+     *   restarted and did not load it back); a paired session may still sit on its disk
+     * - disconnected: nothing paired
+     *
+     * @return array{exists: bool, connected: bool, state: string, status: string, phone: ?string, name: ?string, creds_exist: ?bool, in_memory: ?bool, persisted_on_disk: ?bool, last_disconnect: ?string}
      * @throws Exception
      */
     public function status(): array
@@ -81,24 +90,71 @@ class SenderBotService
 
         // Session not created yet (or not loaded in memory)
         if (in_array($response->status(), [403, 404], true)) {
-            return ['exists' => false, 'connected' => false, 'status' => 'not_found', 'phone' => null, 'name' => null];
+            return [
+                'exists' => false, 'connected' => false, 'state' => 'not_loaded', 'status' => 'not_found',
+                'phone' => null, 'name' => null, 'creds_exist' => null, 'in_memory' => false,
+                'persisted_on_disk' => null, 'last_disconnect' => null,
+            ];
         }
 
         $data = $this->data($response, 'status');
         $status = strtolower((string) ($data['status'] ?? 'unknown'));
         $userInfo = is_array($data['user_info'] ?? null) ? $data['user_info'] : [];
         $jid = (string) ($userInfo['id'] ?? '');
+        $phone = $jid !== '' ? preg_replace('/[:@].*$/', '', $jid) : null;
+
+        // "connected" alone only means the socket is open, not that a number is paired
+        $connected = array_key_exists('valid_session', $data)
+            ? (bool) $data['valid_session']
+            : $status === 'authenticated';
+
+        $credsExist = array_key_exists('creds_exist', $data) ? (bool) $data['creds_exist'] : null;
+        $loggedOut = str_contains(str_replace(['_', ' ', '-'], '', $status), 'loggedout');
+        $wasPaired = $credsExist ?? ($phone !== null);
 
         return [
             'exists' => true,
-            // "connected" alone only means the socket is open, not that a number is paired
-            'connected' => array_key_exists('valid_session', $data)
-                ? (bool) $data['valid_session']
-                : $status === 'authenticated',
+            'connected' => $connected,
+            'state' => match (true) {
+                $connected => 'connected',
+                $wasPaired && ! $loggedOut => 'reconnecting',
+                default => 'disconnected',
+            },
             'status' => $status,
-            'phone' => $jid !== '' ? preg_replace('/[:@].*$/', '', $jid) : null,
+            'phone' => $phone,
             'name' => $userInfo['name'] ?? null,
+            'creds_exist' => $credsExist,
+            'in_memory' => array_key_exists('in_memory', $data) ? (bool) $data['in_memory'] : null,
+            'persisted_on_disk' => array_key_exists('persisted_on_disk', $data) ? (bool) $data['persisted_on_disk'] : null,
+            'last_disconnect' => $this->describeDisconnect($data['last_disconnect'] ?? null),
         ];
+    }
+
+    /**
+     * Senderbot's last_disconnect as one readable line (its shape is not fixed).
+     */
+    private function describeDisconnect(mixed $value): ?string
+    {
+        if ($value === null || $value === '' || $value === []) {
+            return null;
+        }
+
+        if (is_scalar($value)) {
+            return (string) $value;
+        }
+
+        if (! is_array($value)) {
+            return null;
+        }
+
+        $parts = [];
+        array_walk_recursive($value, function ($v, $k) use (&$parts) {
+            if (is_scalar($v) && $v !== '') {
+                $parts[] = is_int($k) ? (string) $v : "{$k}: {$v}";
+            }
+        });
+
+        return $parts ? Str::limit(implode(' · ', $parts), 300) : null;
     }
 
     /**
@@ -267,9 +323,7 @@ class SenderBotService
      */
     public function toWhatsAppNumber(string $phone): string
     {
-        $digits = preg_replace('/\D/', '', $phone);
-
-        return str_starts_with($digits, '0') ? '2'.$digits : $digits;
+        return Phone::toInternational($phone);
     }
 
     private function client(): PendingRequest
