@@ -27,7 +27,7 @@ void main() {
     expect(await readStoredSession(store), isNull);
   });
 
-  test('an expired or unreadable saved session is ignored', () async {
+  test('a saved session survives its old expiry; an unreadable one is ignored', () async {
     final store = InMemoryKeyValueStore();
     final container = ProviderContainer(
       overrides: [keyValueStoreProvider.overrideWithValue(store)],
@@ -37,7 +37,7 @@ void main() {
         .read(sessionProvider.notifier)
         .start(AuthSession(token: 't', expiresAt: DateTime.utc(2030)));
 
-    expect(await readStoredSession(store, now: DateTime.utc(2031)), isNull);
+    expect((await readStoredSession(store, now: DateTime.utc(2031)))?.token, 't');
 
     store.values['session'] = 'not json';
     expect(await readStoredSession(store), isNull);

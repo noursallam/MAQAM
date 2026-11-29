@@ -50,7 +50,11 @@ return [
     |
     */
 
-    'expiration' => (int) env('SANCTUM_TOKEN_EXPIRATION', 60 * 24 * 90),
+    // App sign-ins never expire: a token lives until the customer signs out,
+    // signs in again on that device, or is signed out from another device.
+    // Deliberately not read from env, so a stale SANCTUM_TOKEN_EXPIRATION on
+    // the server cannot bring back the "signed out after a day" bug.
+    'expiration' => null,
 
     /*
     |--------------------------------------------------------------------------

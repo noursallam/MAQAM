@@ -7,8 +7,9 @@ import 'auth_session.dart';
 
 const _sessionKey = 'session';
 
-/// Reads the saved session at startup. Returns null when there is none, it has
-/// expired, or it cannot be read.
+/// Reads the saved session at startup. Returns null when there is none or it
+/// cannot be read. A saved expiry is ignored: sign-ins no longer expire, and the
+/// server answers 401 if a token was really revoked, which ends the session.
 Future<AuthSession?> readStoredSession(KeyValueStore store, {DateTime? now}) async {
   try {
     final raw = await store.read(_sessionKey);
@@ -25,7 +26,7 @@ Future<AuthSession?> readStoredSession(KeyValueStore store, {DateTime? now}) asy
       governorate: json['governorate'] as String?,
       area: json['area'] as String?,
     );
-    return session.isExpiredAt(now ?? DateTime.now()) ? null : session;
+    return session;
   } on Exception {
     // Unreadable storage must not block startup; the customer signs in again.
     return null;
