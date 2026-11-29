@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Phone;
 use App\Http\Controllers\Controller;
 use App\Models\DeviceToken;
 use App\Models\User;
@@ -164,7 +165,7 @@ class AudienceController extends Controller
         return $this->people()
             ->when($filters['q'] !== '', function (Builder $q) use ($filters) {
                 $term = '%'.addcslashes($filters['q'], '%_\\').'%';
-                $q->where(fn (Builder $w) => $w->where('full_name', 'like', $term)->orWhere('phone_number', 'like', $term));
+                $q->where(fn (Builder $w) => $w->where('full_name', 'like', $term)->orWhere('phone_number', 'like', $term)->orWhere('phone_number', Phone::normalizeOrKeep($filters['q'])));
             })
             ->when($filters['country'] !== '', fn (Builder $q) => $q->whereHas('latestLocation', fn (Builder $l) => $l->where('country_code', $filters['country'])))
             ->when($filters['region'] !== '', fn (Builder $q) => $q->whereHas('latestLocation', fn (Builder $l) => $l->where('region_code', $filters['region'])))

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Phone;
 use App\Exports\MerchantsExport;
 use App\Http\Controllers\Controller;
 use App\Models\Merchant;
@@ -63,6 +64,8 @@ class MerchantController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge(['phone_number' => Phone::normalizeOrKeep($request->input('phone_number'))]);
+
         $data = $request->validate([
             'full_name' => ['required', 'string', 'max:255'],
             'phone_number' => ['required', 'string', 'max:20', 'unique:users,phone_number'],
@@ -140,6 +143,8 @@ class MerchantController extends Controller
 
     public function update(Request $request, Merchant $merchant): RedirectResponse
     {
+        $request->merge(['phone_number' => Phone::normalizeOrKeep($request->input('phone_number'))]);
+
         $data = $request->validate([
             'full_name' => ['required', 'string', 'max:255'],
             'phone_number' => ['required', 'string', 'max:20', 'unique:users,phone_number,'.$merchant->user_id],

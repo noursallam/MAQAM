@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Support\Phone;
 use App\Exceptions\ApiException;
 use App\Models\Customer;
 use App\Models\DeviceLogin;
@@ -39,10 +40,10 @@ class AuthController extends ApiController
      */
     public function start(Request $request): JsonResponse
     {
-        $request->merge(['phone' => $this->normalizePhone((string) $request->input('phone'))]);
+        $request->merge(['phone' => Phone::normalize((string) $request->input('phone'))]);
 
         $validated = $request->validate([
-            'phone' => ['required', 'regex:/^01[0125]\d{8}$/'],
+            'phone' => ['required', 'regex:'.Phone::PATTERN],
             'full_name' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -134,8 +135,8 @@ class AuthController extends ApiController
      */
     public function methods(Request $request): JsonResponse
     {
-        $request->merge(['phone' => $this->normalizePhone((string) $request->input('phone'))]);
-        $validated = $request->validate(['phone' => ['required', 'regex:/^01[0125]\d{8}$/']]);
+        $request->merge(['phone' => Phone::normalize((string) $request->input('phone'))]);
+        $validated = $request->validate(['phone' => ['required', 'regex:'.Phone::PATTERN]]);
 
         return $this->ok([
             'has_password' => User::where('phone_number', $validated['phone'])
@@ -150,10 +151,10 @@ class AuthController extends ApiController
      */
     public function login(Request $request): JsonResponse
     {
-        $request->merge(['phone' => $this->normalizePhone((string) $request->input('phone'))]);
+        $request->merge(['phone' => Phone::normalize((string) $request->input('phone'))]);
 
         $validated = $request->validate([
-            'phone' => ['required', 'regex:/^01[0125]\d{8}$/'],
+            'phone' => ['required', 'regex:'.Phone::PATTERN],
             'password' => ['required', 'string', 'max:255'],
             'device_name' => ['required', 'string', 'max:100'],
             'device_token' => ['nullable', 'string', 'max:512'],
@@ -541,12 +542,5 @@ class AuthController extends ApiController
                 : null,
             'reviewed_at' => $latest->reviewed_at?->toIso8601String(),
         ] : null);
-    }
-
-    private function normalizePhone(string $phone): string
-    {
-        $digits = preg_replace('/\D/', '', $phone);
-
-        return str_starts_with($digits, '20') ? '0'.substr($digits, 2) : $digits;
     }
 }

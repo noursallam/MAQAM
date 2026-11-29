@@ -2,6 +2,7 @@
 
 namespace App\Services\Store;
 
+use App\Support\Phone;
 use App\Models\Order;
 use App\Services\NotificationService;
 use App\Services\WhatsApp\SenderBotService;
@@ -92,7 +93,7 @@ class OrderNotifier
             $skip = match (true) {
                 ! $order => 'order not found',
                 ! $this->whatsApp->isConfigured() => 'Senderbot not configured',
-                ! preg_match('/^01[0125]\d{8}$/', (string) $phone) => 'customer has no Egyptian mobile number',
+                ! Phone::isValid($phone) => 'customer has no Egyptian mobile number',
                 default => null,
             };
 

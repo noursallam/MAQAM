@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Phone;
 use App\Http\Controllers\Controller;
 use App\Jobs\SendPushNotification;
 use App\Models\AppNotification;
@@ -96,7 +97,7 @@ class NotificationController extends Controller
             'new' => $customers()->where('created_at', '>=', now()->subDays(14)),
             'active' => $customers()->where('is_active', true)->where('last_login_at', '>=', now()->subDays(14)),
             'phone' => User::where('is_active', true)->whereIn('role', ['customer', 'merchant'])
-                ->where('phone_number', $this->normalizePhone((string) $data['phone'])),
+                ->where('phone_number', Phone::normalize((string) $data['phone'])),
             default => User::whereIn('role', ['customer', 'merchant'])->where('is_active', true),
         };
     }
@@ -128,12 +129,4 @@ class NotificationController extends Controller
 
     /**
      * `+20 10 1234 5678` -> `01012345678`, the way numbers are stored.
-     */
-    private function normalizePhone(string $phone): string
-    {
-        $digits = preg_replace('/\D/', '', $phone);
-        $digits = str_starts_with($digits, '20') ? substr($digits, 2) : $digits;
-
-        return str_starts_with($digits, '0') ? $digits : '0'.$digits;
-    }
-}
+     */}

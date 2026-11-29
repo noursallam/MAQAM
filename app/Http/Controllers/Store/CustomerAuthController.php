@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Store;
 
+use App\Support\Phone;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Rank;
@@ -40,10 +41,7 @@ class CustomerAuthController extends Controller
             'password' => ['nullable', 'string'],
         ]);
 
-        $cleanPhone = preg_replace('/\D/', '', $validated['phone']);
-        if (str_starts_with($cleanPhone, '20')) {
-            $cleanPhone = '0'.substr($cleanPhone, 2);
-        }
+        $cleanPhone = Phone::normalize($validated['phone']);
 
         $user = User::where('phone_number', $cleanPhone)
             ->orWhere('email', $validated['phone'])
@@ -160,17 +158,16 @@ class CustomerAuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
+        $request->merge(['phone' => Phone::normalize($request->input('phone'))]);
+
         $validated = $request->validate([
             'full_name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'regex:'.Phone::PATTERN],
             'email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6'],
         ]);
 
-        $cleanPhone = preg_replace('/\D/', '', $validated['phone']);
-        if (str_starts_with($cleanPhone, '20')) {
-            $cleanPhone = '0'.substr($cleanPhone, 2);
-        }
+        $cleanPhone = $validated['phone'];
 
         if (User::where('phone_number', $cleanPhone)->exists()) {
             throw ValidationException::withMessages([

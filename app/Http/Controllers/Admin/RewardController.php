@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Phone;
 use App\Http\Controllers\Controller;
 use App\Models\CustomerReward;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,7 @@ class RewardController extends Controller
                     $inner->where('code', 'like', "%{$term}%")
                         ->orWhereHas('customer.user', fn ($u) => $u
                             ->where('full_name', 'like', "%{$term}%")
-                            ->orWhere('phone_number', 'like', "%{$term}%"));
+                            ->orWhere('phone_number', 'like', "%{$term}%")->orWhere('phone_number', Phone::normalizeOrKeep($term)));
                 });
             })
             ->latest()

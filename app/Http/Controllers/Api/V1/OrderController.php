@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Support\Phone;
 use App\Exceptions\ApiException;
 use App\Models\Order;
 use App\Services\Payment\KashierService;
@@ -23,13 +24,13 @@ class OrderController extends ApiController
 
     public function checkout(Request $request): JsonResponse
     {
-        $request->merge(['phone' => preg_replace('/\D/', '', (string) $request->input('phone'))]);
+        $request->merge(['phone' => Phone::normalize($request->input('phone'))]);
 
         $validated = $request->validate([
             // Either a saved address, or a typed one
             'address_id' => ['nullable', 'integer'],
             'full_name' => ['required_without:address_id', 'nullable', 'string', 'max:255'],
-            'phone' => ['required_without:address_id', 'nullable', 'regex:/^(20)?01[0125]\d{8}$/'],
+            'phone' => ['required_without:address_id', 'nullable', 'regex:'.Phone::PATTERN],
             'governorate' => ['required_without:address_id', 'nullable', 'string', 'max:100'],
             'city' => ['required_without:address_id', 'nullable', 'string', 'max:100'],
             'address' => ['required_without:address_id', 'nullable', 'string', 'max:500'],

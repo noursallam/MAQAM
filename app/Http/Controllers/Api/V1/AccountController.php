@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Support\Phone;
 use App\Exceptions\ApiException;
 use App\Models\AppNotification;
 use App\Models\Cart;
@@ -76,10 +77,10 @@ class AccountController extends ApiController
      */
     public function startPhoneChange(Request $request): JsonResponse
     {
-        $request->merge(['phone' => $this->normalizePhone((string) $request->input('phone'))]);
+        $request->merge(['phone' => Phone::normalize((string) $request->input('phone'))]);
 
         $validated = $request->validate([
-            'phone' => ['required', 'regex:/^01[0125]\d{8}$/'],
+            'phone' => ['required', 'regex:'.Phone::PATTERN],
         ]);
 
         $user = $request->user();
@@ -149,12 +150,5 @@ class AccountController extends ApiController
         });
 
         return $this->ok(['phone_number' => $user->phone_number], __('api.account.phone_changed'));
-    }
-
-    private function normalizePhone(string $phone): string
-    {
-        $digits = preg_replace('/\D/', '', $phone);
-
-        return str_starts_with($digits, '20') ? '0'.substr($digits, 2) : $digits;
     }
 }

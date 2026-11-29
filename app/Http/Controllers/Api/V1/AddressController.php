@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Support\Phone;
 use App\Exceptions\ApiException;
 use App\Models\ShippingAddress;
 use App\Support\ApiPresenter;
@@ -87,11 +88,11 @@ class AddressController extends ApiController
 
     private function validated(Request $request): array
     {
-        $request->merge(['phone' => preg_replace('/\D/', '', (string) $request->input('phone'))]);
+        $request->merge(['phone' => Phone::normalize($request->input('phone'))]);
 
         $data = $request->validate([
             'recipient_name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'regex:/^(20)?01[0125]\d{8}$/'],
+            'phone' => ['required', 'regex:'.Phone::PATTERN],
             'governorate' => ['required', 'string', 'max:100'],
             'city' => ['required', 'string', 'max:100'],
             'address' => ['required', 'string', 'max:500'],

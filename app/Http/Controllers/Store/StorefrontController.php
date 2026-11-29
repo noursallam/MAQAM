@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Store;
 
+use App\Support\Phone;
 use App\Http\Controllers\Controller;
 use App\Models\AppNotification;
 use App\Support\LegalContent;
@@ -214,8 +215,10 @@ class StorefrontController extends Controller
 
     public function submitDeleteAccount(Request $request): RedirectResponse
     {
+        $request->merge(['phone' => Phone::normalize($request->input('phone'))]);
+
         $validated = $request->validate([
-            'phone' => ['required', 'regex:/^01[0125]\d{8}$/'],
+            'phone' => ['required', 'regex:'.Phone::PATTERN],
             'name' => ['nullable', 'string', 'max:255'],
         ]);
 

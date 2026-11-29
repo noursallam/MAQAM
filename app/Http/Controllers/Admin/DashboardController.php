@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Phone;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\CustomerReward;
@@ -171,7 +172,7 @@ class DashboardController extends Controller
         return view('admin.search', [
             'q' => $q,
             'orders' => $q ? Order::where('order_number', 'like', "%{$q}%")->take(10)->get() : collect(),
-            'customers' => $q ? Customer::with('user')->whereHas('user', fn ($u) => $u->where('full_name', 'like', "%{$q}%")->orWhere('phone_number', 'like', "%{$q}%"))->take(10)->get() : collect(),
+            'customers' => $q ? Customer::with('user')->whereHas('user', fn ($u) => $u->where('full_name', 'like', "%{$q}%")->orWhere('phone_number', 'like', "%{$q}%")->orWhere('phone_number', Phone::normalizeOrKeep($q)))->take(10)->get() : collect(),
             'merchants' => $q ? Merchant::where('business_name', 'like', "%{$q}%")->orWhere('merchant_code', 'like', "%{$q}%")->take(10)->get() : collect(),
             'codes' => $q ? QrCode::where('serial_code', 'like', "%{$q}%")->orWhere('batch_id', 'like', "%{$q}%")->take(10)->get() : collect(),
             'products' => $q ? Product::where('name_ar', 'like', "%{$q}%")->orWhere('name_en', 'like', "%{$q}%")->orWhere('sku', 'like', "%{$q}%")->take(10)->get() : collect(),

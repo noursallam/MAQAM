@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Phone;
 use App\Exports\UsersExport;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
@@ -24,7 +25,7 @@ class CustomerController extends Controller
         $customers = Customer::with(['user', 'rank'])
             ->when($request->q, function ($q, $term) {
                 $q->whereHas('user', fn ($u) => $u->where('full_name', 'like', "%{$term}%")
-                    ->orWhere('phone_number', 'like', "%{$term}%")
+                    ->orWhere('phone_number', 'like', "%{$term}%")->orWhere('phone_number', Phone::normalizeOrKeep($term))
                     ->orWhere('email', 'like', "%{$term}%"));
             })
             ->when($request->frozen === '1', fn ($q) => $q->whereHas('user', fn ($u) => $u->where('is_active', false)))
@@ -73,6 +74,8 @@ class CustomerController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge(['phone_number' => Phone::normalizeOrKeep($request->input('phone_number'))]);
+
         $data = $request->validate([
             'full_name' => ['required', 'string', 'max:255'],
             'phone_number' => ['required', 'string', 'max:20', 'unique:users,phone_number'],
@@ -117,6 +120,8 @@ class CustomerController extends Controller
 
     public function update(Request $request, Customer $customer): RedirectResponse
     {
+        $request->merge(['phone_number' => Phone::normalizeOrKeep($request->input('phone_number'))]);
+
         $data = $request->validate([
             'full_name' => ['required', 'string', 'max:255'],
             'phone_number' => ['required', 'string', 'max:20', 'unique:users,phone_number,'.$customer->user_id],

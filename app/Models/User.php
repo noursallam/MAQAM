@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use App\Support\Phone;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -56,6 +58,12 @@ class User extends Authenticatable
             'permissions_reported_at' => 'datetime',
         ];
     }
+    /** Egyptian mobiles are stored as 01XXXXXXXXX whatever way they were typed. */
+    protected function phoneNumber(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => Phone::normalizeOrKeep($value));
+    }
+
 
     public function getNameAttribute(): string
     {

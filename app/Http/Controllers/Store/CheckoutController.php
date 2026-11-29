@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Store;
 
+use App\Support\Phone;
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
@@ -56,9 +57,11 @@ class CheckoutController extends Controller
             return redirect()->route('store.cart')->with('info', __('store.cart.empty_warning'));
         }
 
+        $request->merge(['phone' => Phone::normalize($request->input('phone'))]);
+
         $validated = $request->validate([
             'full_name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'regex:'.Phone::PATTERN],
             'governorate' => ['required', 'string', 'max:100'],
             'city' => ['required', 'string', 'max:100'],
             'address' => ['required', 'string', 'max:500'],
@@ -67,10 +70,7 @@ class CheckoutController extends Controller
         ]);
 
         // Standardize Egyptian phone number (e.g. 01012345678)
-        $cleanPhone = preg_replace('/\D/', '', $validated['phone']);
-        if (str_starts_with($cleanPhone, '20')) {
-            $cleanPhone = '0'.substr($cleanPhone, 2);
-        }
+        $cleanPhone = $validated['phone'];
 
         // Paying with points spends an account's balance, so the account owner must be signed in
         if ($validated['payment_method'] === 'wallet' && ! Auth::check()) {

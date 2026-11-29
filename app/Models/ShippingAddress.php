@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use App\Support\Phone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -19,6 +21,12 @@ class ShippingAddress extends Model
     {
         return ['is_default' => 'boolean'];
     }
+    /** Egyptian mobiles are stored as 01XXXXXXXXX whatever way they were typed. */
+    protected function phone(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => Phone::normalizeOrKeep($value));
+    }
+
 
     public function user(): BelongsTo
     {
