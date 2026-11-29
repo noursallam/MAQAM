@@ -46,7 +46,7 @@
                     <a href="mailto:{{ $contact['email'] ?? 'support@maqam-eg.com' }}">{{ $contact['email'] ?? 'support@maqam-eg.com' }}</a>
                 </p>
                 <p style="color:var(--mq-muted)">
-                    العنوان: {{ $contact['address'] ?? 'القاهرة، جمهورية مصر العربية' }}
+                    {{ __('store.contact.address') }}: {{ $contact['address'] ?? __('store.contact.default_address') }}
                 </p>
                 <a href="https://wa.me/{{ $contact['whatsapp'] ?? '201001234567' }}" class="mq-btn mq-btn-ghost" style="margin-top:.75rem;" target="_blank" rel="noopener">
                     {{ __('store.contact.via_whatsapp') }}

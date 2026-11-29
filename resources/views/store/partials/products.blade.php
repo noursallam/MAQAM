@@ -14,14 +14,8 @@
         $price = $hasPrice ? number_format($displayPrice, 2) . ' ' . __('store.common.egp') : ($locale === 'ar' ? 'السعر عند الطلب' : 'Price on request');
         
         $points = (int) max(10, floor($displayPrice / 2));
-        $imgUrl = null;
-        if (!empty($p->image_path)) {
-            $imgUrl = asset('storage/' . $p->image_path);
-        } elseif ($p->thumbnail && !empty($p->thumbnail->path)) {
-            $imgUrl = asset('storage/' . $p->thumbnail->path);
-        } elseif ($p->images && $p->images->isNotEmpty()) {
-            $imgUrl = asset('storage/' . $p->images->first()->path);
-        }
+        // Same resolver as the product page, so bundled images (identity/…) and full URLs work too
+        $imgUrl = $p->thumbnailUrl();
 
         $tag = null;
         if ($p->stock_quantity <= 0) {

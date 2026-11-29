@@ -1,10 +1,58 @@
+// Block double submits of POST forms: buttons are disabled only after the browser has
+// captured the submitter, so name/value buttons (cart +/-, locale switch) still send their value.
+document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (e.defaultPrevented || !(form instanceof HTMLFormElement)) return;
+    if ((form.getAttribute('method') || '').toLowerCase() !== 'post') return;
+    if (form.hasAttribute('data-allow-resubmit')) return;
+    if (form.getAttribute('data-mq-submitting') === '1') {
+        e.preventDefault();
+        return;
+    }
+    form.setAttribute('data-mq-submitting', '1');
+    form.setAttribute('aria-busy', 'true');
+    setTimeout(function () {
+        form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]').forEach(function (btn) {
+            if (btn.disabled) return;
+            btn.disabled = true;
+            btn.setAttribute('data-mq-busy-disabled', '1');
+        });
+        if (form.id) {
+            document.querySelectorAll('button[form="' + form.id + '"]').forEach(function (btn) {
+                if (btn.disabled) return;
+                btn.disabled = true;
+                btn.setAttribute('data-mq-busy-disabled', '1');
+            });
+        }
+    }, 0);
+});
+
+// Coming back through the back/forward cache must not leave forms stuck
+window.addEventListener('pageshow', function () {
+    document.querySelectorAll('[data-mq-busy-disabled]').forEach(function (btn) {
+        btn.disabled = false;
+        btn.removeAttribute('data-mq-busy-disabled');
+    });
+    document.querySelectorAll('form[data-mq-submitting]').forEach(function (form) {
+        form.removeAttribute('data-mq-submitting');
+        form.removeAttribute('aria-busy');
+    });
+});
+
 document.addEventListener('DOMContentLoaded', function () {
+    var i18n = document.body ? document.body.dataset : {};
     var toggle = document.getElementById('mqMenuToggle');
     var nav = document.getElementById('mqNav');
+
+    function setNavOpen(open) {
+        if (!toggle || !nav) return;
+        nav.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
     if (toggle && nav) {
         toggle.addEventListener('click', function () {
-            var open = nav.classList.toggle('is-open');
-            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            setNavOpen(!nav.classList.contains('is-open'));
         });
     }
 
@@ -19,10 +67,8 @@ document.addEventListener('DOMContentLoaded', function () {
         try { localStorage.setItem(key, theme); } catch (e) {}
         document.querySelectorAll('[data-mq-theme-toggle]').forEach(function (btn) {
             btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
-            var isAr = document.documentElement.lang === 'ar';
-            btn.title = theme === 'dark'
-                ? (isAr ? 'الوضع النهاري' : 'Light mode')
-                : (isAr ? 'الوضع الليلي' : 'Dark mode');
+            var label = theme === 'dark' ? i18n.i18nThemeLight : i18n.i18nThemeDark;
+            if (label) btn.title = label;
         });
     }
 
@@ -97,7 +143,14 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') setSearchOpen(false);
+        if (e.key === 'Escape') {
+            setSearchOpen(false);
+            if (nav && nav.classList.contains('is-open')) {
+                setNavOpen(false);
+                if (toggle) toggle.focus();
+            }
+            if (filters && filters.classList.contains('is-open')) setFiltersOpen(false);
+        }
         if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
             setSearchOpen(true);
@@ -112,6 +165,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         var toast = document.createElement('div');
         toast.className = 'mq-toast mq-toast-' + type;
+        toast.setAttribute('role', type === 'success' ? 'status' : 'alert');
+        toast.setAttribute('aria-live', type === 'success' ? 'polite' : 'assertive');
         toast.style.position = 'fixed';
         toast.style.bottom = '24px';
         toast.style.left = '50%';
@@ -158,13 +213,13 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (badge && typeof data.count !== 'undefined') {
                         badge.textContent = data.count;
                     }
-                    showToast(data.message || 'تمت الإضافة إلى السلة بنجاح ✓', 'success');
+                    showToast(data.message || i18n.i18nCartAdded, 'success');
                 } else {
-                    showToast(data.message || 'تعذر إضافة المنتج', 'error');
+                    showToast(data.message || i18n.i18nCartFailed, 'error');
                 }
             })
             .catch(function () {
-                showToast('حدث خطأ أثناء الإضافة إلى السلة', 'error');
+                showToast(i18n.i18nCartError, 'error');
             })
             .finally(function () {
                 if (submitBtn) submitBtn.disabled = false;

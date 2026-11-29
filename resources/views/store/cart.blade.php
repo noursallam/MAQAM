@@ -22,8 +22,8 @@
                 <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#c5a059" stroke-width="1.5" style="margin-bottom:1rem;" aria-hidden="true">
                     <path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>
                 </svg>
-                <h2 style="font-size:1.3rem;margin-bottom:.5rem;">{{ __('store.cart.empty_title', [], $locale) ?: 'سلة التسوق فارغة حالياً' }}</h2>
-                <p style="color:var(--mq-muted);max-width:400px;margin:0 auto 1.5rem;">{{ __('store.cart.empty_text', [], $locale) ?: 'تصفح تشكيلتنا المميزة من الأدوات والمفاتيح الكهربائية وأضف منتجاتك المفضلة إلى السلة.' }}</p>
+                <h2 style="font-size:1.3rem;margin-bottom:.5rem;">{{ __('store.cart.empty_title') }}</h2>
+                <p style="color:var(--mq-muted);max-width:400px;margin:0 auto 1.5rem;">{{ __('store.cart.empty_text') }}</p>
                 <a href="{{ route('store.shop') }}" class="mq-btn mq-btn-primary">{{ __('store.common.shop_now') }}</a>
             </div>
         @else
@@ -43,17 +43,13 @@
                             @foreach ($cart->items as $item)
                                 @php
                                     $prod = $item->product;
-                                    $name = $prod ? ($locale === 'ar' ? $prod->name_ar : $prod->name_en) : 'Product #' . $item->product_id;
+                                    $name = $prod ? ($locale === 'ar' ? ($prod->name_ar ?: $prod->name_en) : ($prod->name_en ?: $prod->name_ar)) : __('store.common.product_n', ['id' => $item->product_id]);
                                     $catName = $prod?->category ? ($locale === 'ar' ? $prod->category->name_ar : $prod->category->name_en) : '';
                                     $unitPrice = (float) $item->unit_price;
                                     $itemTotal = $unitPrice * $item->quantity;
                                     $points = (int) max(5, floor($unitPrice / 2));
                                     
-                                    $thumb = null;
-                                    if ($prod) {
-                                        if ($prod->image_path) $thumb = asset('storage/' . $prod->image_path);
-                                        elseif ($prod->thumbnail) $thumb = asset('storage/' . $prod->thumbnail->path);
-                                    }
+                                    $thumb = $prod?->thumbnailUrl();
                                 @endphp
                                 <tr>
                                     <td>
@@ -92,9 +88,9 @@
                                             @csrf
                                             <input type="hidden" name="item_id" value="{{ $item->id }}">
                                             <div class="mq-qty">
-                                                <button type="submit" name="quantity" value="{{ $item->quantity - 1 }}" aria-label="Decrease">−</button>
+                                                <button type="submit" name="quantity" value="{{ $item->quantity - 1 }}" aria-label="{{ __('store.common.decrease') }}">−</button>
                                                 <span>{{ $item->quantity }}</span>
-                                                <button type="submit" name="quantity" value="{{ $item->quantity + 1 }}" aria-label="Increase" {{ ($prod && $prod->stock_quantity > 0 && $item->quantity >= $prod->stock_quantity) ? 'disabled' : '' }}>+</button>
+                                                <button type="submit" name="quantity" value="{{ $item->quantity + 1 }}" aria-label="{{ __('store.common.increase') }}" {{ ($prod && $prod->stock_quantity > 0 && $item->quantity >= $prod->stock_quantity) ? 'disabled' : '' }}>+</button>
                                             </div>
                                         </form>
                                     </td>
@@ -118,7 +114,7 @@
                         @if (!empty($summary['coupon_code']))
                             <div style="display:flex;align-items:center;gap:.75rem;">
                                 <span style="background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.3);color:#22c55e;padding:.35rem .75rem;border-radius:6px;font-size:.88rem;">
-                                    {{ __('store.cart.coupon_active') ?? 'كود الخصم مفعل' }}: <strong>{{ $summary['coupon_code'] }}</strong>
+                                    {{ __('store.cart.coupon_active') }}: <strong>{{ $summary['coupon_code'] }}</strong>
                                 </span>
                                 <form action="{{ route('store.cart.coupon.remove') }}" method="POST" style="display:inline;">
                                     @csrf
@@ -127,10 +123,14 @@
                                 </form>
                             </div>
                         @else
-                            <form action="{{ route('store.cart.coupon.apply') }}" method="POST" style="display:flex;gap:.5rem;max-width:340px;width:100%;">
+                            @php $couponError = $errors->first('code') ?: $errors->first('coupon'); @endphp
+                            <form action="{{ route('store.cart.coupon.apply') }}" method="POST" style="display:flex;flex-wrap:wrap;gap:.5rem;max-width:340px;width:100%;">
                                 @csrf
-                                <input type="text" name="code" placeholder="{{ __('store.cart.coupon_placeholder') ?? 'أدخل كود الخصم (مثل: WELCOME)' }}" required style="flex:1;padding:.5rem .75rem;background:rgba(255,255,255,.05);border:1px solid var(--mq-border);border-radius:6px;color:inherit;">
-                                <button type="submit" class="mq-btn mq-btn-primary" style="padding:.5rem 1rem;">{{ __('store.cart.apply_coupon') ?? 'تطبيق' }}</button>
+                                <input type="text" name="code" value="{{ old('code') }}" aria-label="{{ __('store.cart.coupon_placeholder') }}" placeholder="{{ __('store.cart.coupon_placeholder') }}" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" required @if ($couponError) aria-invalid="true" aria-describedby="err_coupon" @endif style="flex:1;padding:.5rem .75rem;background:rgba(255,255,255,.05);border:1px solid {{ $couponError ? '#f87171' : 'var(--mq-border)' }};border-radius:6px;color:inherit;">
+                                <button type="submit" class="mq-btn mq-btn-primary" style="padding:.5rem 1rem;">{{ __('store.cart.apply_coupon') }}</button>
+                                @if ($couponError)
+                                    <span class="mq-field-error" id="err_coupon" style="flex-basis:100%;">{{ $couponError }}</span>
+                                @endif
                             </form>
                         @endif
 
@@ -147,7 +147,7 @@
 
                     @if ($summary['discount'] > 0)
                         <div class="mq-summary-row" style="color:#22c55e;">
-                            <span>{{ __('store.cart.discount') ?? 'الخصم' }}</span>
+                            <span>{{ __('store.cart.discount') }}</span>
                             <span>−{{ number_format($summary['discount'], 2) }} {{ __('store.common.egp') }}</span>
                         </div>
                     @endif
@@ -156,7 +156,7 @@
                         <span>{{ __('store.common.shipping') }}</span>
                         <span>
                             @if ($summary['shipping'] <= 0)
-                                <em style="color:#22c55e;font-style:normal;">{{ __('store.cart.free_shipping') ?? 'شحن مجاني' }}</em>
+                                <em style="color:#22c55e;font-style:normal;">{{ __('store.cart.free_shipping') }}</em>
                             @else
                                 {{ number_format($summary['shipping'], 2) }} {{ __('store.common.egp') }}
                             @endif

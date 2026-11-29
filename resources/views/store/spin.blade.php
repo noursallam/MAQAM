@@ -1,9 +1,7 @@
 {{-- TEMPORARY / EXPERIMENTAL (تجريبي مؤقت): quick lucky-wheel page. See Store\SpinController. --}}
 @extends('store.layouts.app')
 
-@php $ar = app()->getLocale() === 'ar'; @endphp
-
-@section('title', ($ar ? 'عجلة الحظ' : 'Lucky wheel').' | MAQAM')
+@section('title', __('store.spin.title'))
 
 @section('content')
 <style>
@@ -25,24 +23,24 @@
 
 <section class="mq-page">
     <div class="mq-container mq-spin">
-        <span class="mq-spin-beta">{{ $ar ? 'نسخة تجريبية' : 'Beta' }}</span>
-        <h1 class="mq-page-title">{{ $ar ? 'عجلة الحظ' : 'Lucky wheel' }}</h1>
+        <span class="mq-spin-beta">{{ __('store.spin.beta') }}</span>
+        <h1 class="mq-page-title">{{ __('store.spin.heading') }}</h1>
 
         @if(! $enabled)
-            <p class="mq-page-lead">{{ __('admin.wheel.disabled') }}</p>
+            <p class="mq-page-lead">{{ __('store.spin.disabled') }}</p>
         @elseif($isStaff)
             <p class="mq-page-lead">{{ __('store.spin.customers_only') }}</p>
         @elseif(! $hasCustomer || ! $hasRank)
-            <p class="mq-page-lead">{{ __('admin.wheel.no_rank') }}</p>
+            <p class="mq-page-lead">{{ __('store.spin.no_rank') }}</p>
         @else
             <div class="mq-spin-stats">
-                <div class="mq-spin-stat"><span>{{ $ar ? 'رصيد نقاطك' : 'Your points' }}</span><strong id="mqSpinBalance">{{ number_format($balance) }}</strong></div>
-                <div class="mq-spin-stat"><span>{{ $ar ? 'تكلفة اللفة' : 'Cost per spin' }}</span><strong>{{ number_format($cost) }}</strong></div>
+                <div class="mq-spin-stat"><span>{{ __('store.spin.balance') }}</span><strong id="mqSpinBalance">{{ number_format($balance) }}</strong></div>
+                <div class="mq-spin-stat"><span>{{ __('store.spin.cost') }}</span><strong>{{ number_format($cost) }}</strong></div>
             </div>
 
             <div class="mq-spin-wheel-wrap">
                 <div class="mq-spin-pointer" aria-hidden="true"></div>
-                <svg class="mq-spin-wheel" id="mqSpinWheel" viewBox="-100 -100 200 200" role="img" aria-label="{{ $ar ? 'عجلة الحظ' : 'Lucky wheel' }}">
+                <svg class="mq-spin-wheel" id="mqSpinWheel" viewBox="-100 -100 200 200" role="img" aria-label="{{ __('store.spin.heading') }}">
                     @php
                         $n = count($slices);
                         $step = 360 / $n;
@@ -72,10 +70,10 @@
             </div>
 
             <button type="button" class="mq-btn mq-btn-primary mq-spin-btn" id="mqSpinBtn" @disabled($balance < $cost)>
-                {{ $ar ? 'لف العجلة' : 'Spin' }}
+                {{ __('store.spin.spin') }}
             </button>
             <div class="mq-spin-result" id="mqSpinResult" role="status" aria-live="polite">
-                @if($balance < $cost) {{ __('admin.wheel.insufficient_points') }} @endif
+                @if($balance < $cost) {{ __('store.spin.insufficient_points') }} @endif
             </div>
         @endif
     </div>
@@ -84,9 +82,9 @@
 @if($enabled && $hasCustomer)
 @php
     $spinText = [
-        'won' => $ar ? 'مبروك! ربحت: ' : 'You won: ',
-        'lost' => $ar ? 'حظًا أوفر في المرة القادمة' : 'No luck this time — try again',
-        'error' => $ar ? 'حدثت مشكلة، حاول مرة أخرى' : 'Something went wrong, try again',
+        'won' => __('store.spin.won'),
+        'lost' => __('store.spin.lost'),
+        'error' => __('store.spin.error'),
     ];
 @endphp
 <script>
@@ -111,9 +109,18 @@
             credentials: 'same-origin',
             headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
         })
-        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (r) {
+            // A 419/500 page is HTML, not JSON: fall back to the translated generic error
+            return r.json()
+                .catch(function () { return {}; })
+                .then(function (d) { return { ok: r.ok, d: d || {} }; });
+        })
         .then(function (res) {
-            if (!res.ok) throw new Error(res.d.message || t.error);
+            if (!res.ok || typeof res.d.slice_index === 'undefined') {
+                var err = new Error(res.d.message || t.error);
+                err.fromServer = true;
+                throw err;
+            }
             var d = res.d;
             // Land the chosen slice under the pointer after a few full turns, a little off-centre
             var jitter = (Math.random() - 0.5) * step * 0.6;
@@ -130,7 +137,8 @@
         })
         .catch(function (e) {
             result.className = 'mq-spin-result is-error';
-            result.textContent = e.message || t.error;
+            // Only show messages that came from the server; network/parse errors get the generic text
+            result.textContent = (e && e.fromServer) ? e.message : t.error;
             btn.disabled = false;
         });
     });

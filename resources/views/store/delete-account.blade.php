@@ -27,9 +27,15 @@
             @endif
             <form method="POST" action="{{ route('store.delete-account.submit') }}">
                 @csrf
-                <p><input type="text" name="phone" value="{{ old('phone') }}" placeholder="{{ __('store.delete_account.phone') }}" required inputmode="numeric" style="width:100%;padding:10px"></p>
-                @error('phone') <p style="color:#c00">{{ $message }}</p> @enderror
-                <p><input type="text" name="name" value="{{ old('name') }}" placeholder="{{ __('store.delete_account.name') }}" style="width:100%;padding:10px"></p>
+                <p>
+                    <label for="del_phone" style="display:block;margin-bottom:.35rem;">{{ __('store.delete_account.phone') }}</label>
+                    <input type="tel" id="del_phone" name="phone" value="{{ old('phone') }}" placeholder="01xxxxxxxxx" dir="ltr" required inputmode="numeric" autocomplete="tel-national" style="width:100%;padding:10px" @error('phone') aria-invalid="true" aria-describedby="err_del_phone" @enderror>
+                </p>
+                @error('phone') <p id="err_del_phone" style="color:#c00">{{ $message }}</p> @enderror
+                <p>
+                    <label for="del_name" style="display:block;margin-bottom:.35rem;">{{ __('store.delete_account.name') }}</label>
+                    <input type="text" id="del_name" name="name" value="{{ old('name') }}" autocomplete="name" style="width:100%;padding:10px">
+                </p>
                 <button type="submit" class="mq-btn mq-btn-primary">{{ __('store.delete_account.submit') }}</button>
             </form>
 

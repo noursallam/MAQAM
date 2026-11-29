@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
+use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\Payment\KashierService;
@@ -162,7 +163,17 @@ class KashierPaymentController extends Controller
         DB::transaction(function () use ($order, $transactionId, $gatewayResponse, &$paidNow) {
             $order = Order::whereKey($order->id)->lockForUpdate()->first();
 
-            if ($order->payment_status === 'paid' || $order->status === 'cancelled') {
+            if ($order->status === 'cancelled' && $order->payment_status !== 'paid') {
+                // Paid after the unpaid order was released: money arrived for a cancelled order
+                Log::critical('Kashier: payment received for a cancelled order; refund or restore it by hand', [
+                    'order' => $order->order_number,
+                    'transaction' => $transactionId,
+                ]);
+
+                return;
+            }
+
+            if ($order->payment_status === 'paid') {
                 return;
             }
 
@@ -188,6 +199,12 @@ class KashierPaymentController extends Controller
 
         // Once only, however many times the gateway reports the same payment
         if ($paidNow) {
+            // Also when only the webhook arrives (the customer closed the tab): the cart was bought
+            Cart::where('user_id', $order->user_id)->each(function (Cart $cart) {
+                $cart->items()->delete();
+                $cart->update(['coupon_code' => null, 'total' => 0]);
+            });
+
             app(OrderNotifier::class)->paymentConfirmed($order->fresh());
         }
     }

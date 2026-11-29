@@ -72,8 +72,9 @@ class CheckoutController extends Controller
         // Standardize Egyptian phone number (e.g. 01012345678)
         $cleanPhone = $validated['phone'];
 
-        // Paying with points spends an account's balance, so the account owner must be signed in
-        if ($validated['payment_method'] === 'wallet' && ! Auth::check()) {
+        // Paying with points spends an account's balance, so the account owner must be signed in -
+        // as a customer: staff placing an order for someone must not spend that customer's points
+        if ($validated['payment_method'] === 'wallet' && (! Auth::check() || Auth::user()->role === 'admin')) {
             return redirect()->route('store.login')->withErrors(['phone' => __('store.auth.login_required')]);
         }
 
@@ -95,6 +96,9 @@ class CheckoutController extends Controller
                 $e->errorCode === 'INSUFFICIENT_POINTS' ? 'payment' : 'checkout' => $e->getMessage(),
             ])->withInput();
         }
+
+        // This browser may open the order's confirmation page (it shows the name, phone and address)
+        session()->push('placed_orders', $order->order_number);
 
         if ($validated['payment_method'] === 'kashier') {
             try {
@@ -159,6 +163,13 @@ class CheckoutController extends Controller
         $order = Order::with(['items.product.thumbnail', 'items.product.category', 'shippingAddress', 'payments', 'user'])
             ->where('order_number', $orderNumber)
             ->firstOrFail();
+
+        // Order numbers travel in messages and payment links; only the buyer (or staff) sees the details
+        $viewer = Auth::user();
+        $mayView = in_array($orderNumber, session('placed_orders', []), true)
+            || ($viewer && ($viewer->id === $order->user_id || $viewer->role === 'admin'));
+
+        abort_unless($mayView, 404);
 
         return view('store.order_confirmation', compact('order'));
     }

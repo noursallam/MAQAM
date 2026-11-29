@@ -6,8 +6,10 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Coupon;
 use App\Models\CustomerReward;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\SystemSetting;
+use App\Models\User;
 use Exception;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
@@ -103,31 +105,36 @@ class CartService
             throw new Exception(__('store.cart.product_unavailable'));
         }
 
-        // Find existing cart line with exact same product and option
-        $query = $cart->items()->where('product_id', $product->id);
-        if ($productOption) {
-            $query->where('product_option_id', $productOption->id);
-        } else {
-            $query->whereNull('product_option_id');
+        // The same product, option and colour is one line (the label carries the colour)
+        $item = $cart->items()
+            ->where('product_id', $product->id)
+            ->where('product_option_id', $productOption?->id)
+            ->where('option_label', $optionLabel)
+            ->first();
+
+        // Other lines of this product (other options or colours) share its stock
+        $inOtherLines = (int) $cart->items()
+            ->where('product_id', $product->id)
+            ->when($item, fn ($q) => $q->where('id', '!=', $item->id))
+            ->sum('quantity');
+        $room = $product->stock_quantity > 0 ? max(0, $product->stock_quantity - $inOtherLines) : null;
+
+        $newQty = ($item?->quantity ?? 0) + $quantity;
+        if ($room !== null) {
+            if ($room === 0) {
+                throw new Exception(__('store.shop.out_of_stock'));
+            }
+            $newQty = min($newQty, $room);
         }
-        $item = $query->first();
 
         if ($item) {
-            $newQty = $item->quantity + $quantity;
-            if ($product->stock_quantity > 0 && $newQty > $product->stock_quantity) {
-                $newQty = $product->stock_quantity;
-            }
-            $item->update([
-                'quantity' => $newQty,
-                'unit_price' => $unitPrice,
-                'option_label' => $optionLabel ?: $item->option_label,
-            ]);
+            $item->update(['quantity' => $newQty, 'unit_price' => $unitPrice]);
         } else {
             $item = $cart->items()->create([
                 'product_id' => $product->id,
                 'product_option_id' => $productOption?->id,
                 'option_label' => $optionLabel,
-                'quantity' => min($quantity, $product->stock_quantity > 0 ? $product->stock_quantity : $quantity),
+                'quantity' => $newQty,
                 'unit_price' => $unitPrice,
             ]);
         }
@@ -156,8 +163,10 @@ class CartService
         }
 
         $product = $item->product;
-        if ($product && $product->stock_quantity > 0 && $quantity > $product->stock_quantity) {
-            $quantity = $product->stock_quantity;
+        if ($product && $product->stock_quantity > 0) {
+            // Leave room for this product's other lines (other options or colours)
+            $inOtherLines = (int) $cart->items()->where('product_id', $product->id)->where('id', '!=', $item->id)->sum('quantity');
+            $quantity = max(1, min($quantity, $product->stock_quantity - $inOtherLines));
         }
 
         $item->update(['quantity' => $quantity]);
@@ -201,8 +210,9 @@ class CartService
         $cart = $this->getCart();
         $subtotal = $this->calculateSubtotal($cart);
 
-        // Not a public coupon: it may be a reward this customer won (wheel coupon, discount or gift product)
-        if (! $coupon || ! $coupon->isCurrentlyValid()) {
+        // Not a public coupon: it may be a reward this customer won (wheel coupon, discount or gift product).
+        // A personal-grant coupon is only usable through the reward it was granted as.
+        if (! $coupon || ! $coupon->isCurrentlyValid() || ! $coupon->isPublicCode()) {
             $reward = $this->findUsableReward($cart, $code);
 
             if (! $reward) {
@@ -221,6 +231,10 @@ class CartService
 
         if ($coupon->min_order_amount && $subtotal < $coupon->min_order_amount) {
             throw new Exception(__('store.cart.coupon_min_spend', ['amount' => $coupon->min_order_amount]));
+        }
+
+        if ($problem = $this->couponProblem($cart, $coupon)) {
+            throw new Exception($problem);
         }
 
         $cart->update(['coupon_code' => $coupon->code]);
@@ -259,8 +273,15 @@ class CartService
         $reward = null;
         if ($cart->coupon_code) {
             $coupon = Coupon::where('code', $cart->coupon_code)->first();
-            if ($coupon && $coupon->isCurrentlyValid()) {
-                $discount = $this->calculateDiscount($cart, $coupon, $subtotal);
+            if ($coupon && $coupon->isCurrentlyValid() && $coupon->isPublicCode()) {
+                // The minimum spend (and the coupon's other rules) must still hold after the cart
+                // changes, not only when applied. The code stays on the cart and comes back into
+                // force if the cart qualifies again.
+                if (($coupon->min_order_amount && $subtotal < $coupon->min_order_amount) || $this->couponProblem($cart, $coupon)) {
+                    $coupon = null;
+                } else {
+                    $discount = $this->calculateDiscount($cart, $coupon, $subtotal);
+                }
             } else {
                 $coupon = null;
                 $reward = $this->findUsableReward($cart, $cart->coupon_code);
@@ -298,10 +319,11 @@ class CartService
     /**
      * Reassociate guest cart with logged-in user.
      */
-    public function transferGuestCartToUser(int $userId): void
+    public function transferGuestCartToUser(int $userId, ?string $guestSessionId = null): void
     {
-        $sessionId = Session::getId();
-        $guestCart = Cart::where('session_id', $sessionId)->whereNull('user_id')->latest()->first();
+        // Pass the id from before Auth::login(), which regenerates the session
+        $sessionId = $guestSessionId ?? Session::getId();
+        $guestCart = Cart::with('items.product')->where('session_id', $sessionId)->whereNull('user_id')->latest()->first();
 
         if (! $guestCart) {
             return;
@@ -314,14 +336,24 @@ class CartService
             return;
         }
 
-        // Merge items
+        // Merge items: the same product with the same option and label is one line; never above stock
         foreach ($guestCart->items as $item) {
-            $existing = $userCart->items()->where('product_id', $item->product_id)->first();
+            $existing = $userCart->items()
+                ->where('product_id', $item->product_id)
+                ->where('product_option_id', $item->product_option_id)
+                ->where('option_label', $item->option_label)
+                ->first();
             if ($existing) {
-                $existing->update(['quantity' => $existing->quantity + $item->quantity]);
+                $quantity = $existing->quantity + $item->quantity;
+                $stock = (int) ($item->product?->stock_quantity ?? 0);
+                $existing->update(['quantity' => $stock > 0 ? min($quantity, $stock) : $quantity]);
             } else {
                 $item->update(['cart_id' => $userCart->id]);
             }
+        }
+
+        if (! $userCart->coupon_code && $guestCart->coupon_code) {
+            $userCart->update(['coupon_code' => $guestCart->coupon_code]);
         }
 
         $guestCart->delete();
@@ -374,8 +406,65 @@ class CartService
         });
     }
 
+    /**
+     * Why this cart may not use the coupon, or null when it may.
+     */
+    protected function couponProblem(Cart $cart, Coupon $coupon): ?string
+    {
+        if ($coupon->usage_limit_per_customer) {
+            // The per-customer limit needs to know who the customer is
+            if (! $cart->user_id) {
+                return __('store.auth.login_required');
+            }
+
+            $used = Order::where('user_id', $cart->user_id)
+                ->where('coupon_id', $coupon->id)
+                ->where('status', '!=', 'cancelled')
+                ->count();
+
+            if ($used >= $coupon->usage_limit_per_customer) {
+                return __('store.cart.invalid_coupon');
+            }
+        }
+
+        if ($coupon->scope === 'merchant' && $coupon->merchant_id) {
+            $boundMerchantId = $cart->user_id ? User::whereKey($cart->user_id)->value('bound_merchant_id') : null;
+
+            if ((int) $boundMerchantId !== (int) $coupon->merchant_id) {
+                return __('store.cart.invalid_coupon');
+            }
+        }
+
+        if (in_array($coupon->scope, ['category', 'product'], true) && $this->eligibleSubtotal($cart, $coupon) <= 0) {
+            return __('store.cart.invalid_coupon');
+        }
+
+        return null;
+    }
+
+    /**
+     * The part of the subtotal a category or product coupon applies to (the whole cart otherwise).
+     */
+    protected function eligibleSubtotal(Cart $cart, Coupon $coupon): float
+    {
+        $lines = match ($coupon->scope) {
+            'category' => $cart->items->filter(fn ($item) => $item->product && (int) $item->product->category_id === (int) $coupon->category_id),
+            'product' => $cart->items->filter(fn ($item) => (int) $item->product_id === (int) $coupon->product_id),
+            default => $cart->items,
+        };
+
+        return (float) $lines->sum(function ($item) {
+            $price = $item->product && ! $item->product_option_id ? (float) $item->product->price : (float) $item->unit_price;
+
+            return $price * $item->quantity;
+        });
+    }
+
     protected function calculateDiscount(Cart $cart, Coupon $coupon, float $subtotal): float
     {
+        // A category or product coupon discounts only those lines
+        $subtotal = min($subtotal, $this->eligibleSubtotal($cart, $coupon));
+
         if ($coupon->type === 'percentage') {
             $discount = ($subtotal * (float) $coupon->value) / 100;
             if ($coupon->max_discount_amount && $discount > (float) $coupon->max_discount_amount) {

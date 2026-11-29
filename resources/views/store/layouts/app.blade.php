@@ -28,7 +28,12 @@
     <link rel="stylesheet" href="{{ asset('store/css/app.css') . '?v=' . filemtime(public_path('store/css/app.css')) }}">
     @stack('styles')
 </head>
-<body class="mq-store">
+<body class="mq-store"
+      data-i18n-cart-added="{{ __('store.cart.item_added') }}"
+      data-i18n-cart-failed="{{ __('store.cart.add_failed') }}"
+      data-i18n-cart-error="{{ __('store.cart.add_error') }}"
+      data-i18n-theme-light="{{ __('store.nav.theme_light') }}"
+      data-i18n-theme-dark="{{ __('store.nav.theme_dark') }}">
     <div class="mq-announce" aria-label="{{ __('store.announce.quality') }}">
         <div class="mq-announce-track">
             @foreach ([false, true] as $duplicate)

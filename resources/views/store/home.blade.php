@@ -15,7 +15,7 @@
 <section class="mq-hero mq-hero-calm" aria-label="{{ __('store.home.title') }}" data-hero-slider>
     <div class="mq-hero-media">
         @forelse ($heroSlides as $i => $slide)
-            <img src="{{ $slide->imageUrl() }}" alt="{{ $slide->title_ar ?: __('store.brand') }}"
+            <img src="{{ $slide->imageUrl() }}" alt="{{ ($locale === 'ar' ? ($slide->title_ar ?: $slide->title_en) : ($slide->title_en ?: $slide->title_ar)) ?: __('store.brand') }}"
                  class="mq-hero-slide{{ $i === 0 ? ' is-active' : '' }}"
                  data-title="{{ $slideTitle($slide) }}" data-link="{{ $slideLink($slide) }}"
                  @if ($i > 0) loading="lazy" @endif>

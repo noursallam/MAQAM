@@ -107,13 +107,13 @@
                 </div>
 
                 @if ($galleryTotal > 1)
-                    <div class="mq-gallery-thumbs" id="mqGalleryThumbs" role="tablist" aria-label="صور المنتج">
+                    <div class="mq-gallery-thumbs" id="mqGalleryThumbs" role="tablist" aria-label="{{ __('store.product.images') }}">
                         @foreach ($gallery as $idx => $gImg)
                             <button type="button" 
                                     class="mq-gallery-thumb {{ $idx === 0 ? 'is-active' : '' }}" 
                                     data-index="{{ $idx }}"
                                     data-url="{{ $gImg['url'] }}"
-                                    aria-label="صورة {{ $idx + 1 }}">
+                                    aria-label="{{ __('store.product.image_n', ['n' => $idx + 1]) }}">
                                 <img src="{{ $gImg['url'] }}" alt="{{ $name }} - {{ $idx + 1 }}">
                             </button>
                         @endforeach
@@ -128,11 +128,11 @@
                 <h1>{{ $name }}</h1>
                 <div class="mq-product-meta">
                     @if (! $inStock)
-                        <span style="color:#e57373;font-weight:600;">{{ $locale === 'ar' ? 'غير متوفر حالياً' : 'Out of stock' }}</span>
+                        <span style="color:#e57373;font-weight:600;">{{ __('store.shop.out_of_stock') }}</span>
                     @elseif ($product->stock_quantity <= 5)
-                        <span style="color:var(--mq-gold);font-weight:600;">{{ $locale === 'ar' ? 'متبقي ' . $product->stock_quantity . ' قطع فقط' : 'Only ' . $product->stock_quantity . ' left' }}</span>
+                        <span style="color:var(--mq-gold);font-weight:600;">{{ __('store.product.only_left', ['count' => $product->stock_quantity]) }}</span>
                     @else
-                        <span style="color:#6fcf97;font-weight:600;">{{ $locale === 'ar' ? 'متوفر' : 'In stock' }}</span>
+                        <span style="color:#6fcf97;font-weight:600;">{{ __('store.common.available') }}</span>
                     @endif
                     <span>{{ __('store.product.sku') }}: #{{ $product->sku ?: $product->id }}</span>
                 </div>
@@ -145,7 +145,8 @@
                             <span id="mqPriceValue">{{ number_format($initialPrice, 2) }}</span>
                             <span style="font-size:1rem;font-weight:500;color:inherit;">{{ __('store.common.egp') }}</span>
                         @else
-                            <span id="mqPriceValue" style="font-size:1.25rem;">{{ $locale === 'ar' ? 'السعر عند الطلب' : 'Price on request' }}</span>
+                            <span id="mqPriceValue" style="font-size:1.25rem;">{{ __('store.product.price_on_request') }}</span>
+                            <span id="mqPriceCurrency" style="font-size:1rem;font-weight:500;color:inherit;" hidden>{{ __('store.common.egp') }}</span>
                         @endif
                     </div>
                 </div>
@@ -162,7 +163,7 @@
 
                     @if ($product->colors && $product->colors->isNotEmpty())
                         <div style="margin-bottom:1rem;">
-                            <label style="display:block;margin-bottom:.4rem;font-weight:600;font-size:.9rem;">{{ __('store.product.colors') ?? 'اللون' }}:</label>
+                            <label style="display:block;margin-bottom:.4rem;font-weight:600;font-size:.9rem;">{{ __('store.product.colors') }}:</label>
                             <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
                                 @foreach ($product->colors as $i => $color)
                                     <label style="display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .75rem;background:rgba(255,255,255,.05);border:1.5px solid var(--mq-line);border-radius:6px;cursor:pointer;">
@@ -180,7 +181,7 @@
                     @if ($product->options && $product->options->isNotEmpty())
                         <div style="margin-bottom:1.25rem;">
                             <label style="display:block;margin-bottom:.5rem;font-weight:600;font-size:.9rem;">
-                                {{ __('store.product.options') ?? 'المواصفة / الخيار' }}:
+                                {{ __('store.product.options') }}:
                             </label>
                             <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(170px, 1fr));gap:.65rem;">
                                 @foreach ($product->options as $i => $opt)
@@ -215,9 +216,9 @@
 
                     <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem;">
                         <div class="mq-qty" aria-label="{{ __('store.common.qty') }}">
-                            <button type="button" onclick="var el=document.getElementById('mqProductQty'); var v=parseInt(el.value)||1; if(v>1) el.value=v-1;">−</button>
-                            <input type="number" name="quantity" id="mqProductQty" value="1" min="1" max="{{ max(1, $product->stock_quantity) }}" style="width:50px;text-align:center;background:transparent;border:none;color:inherit;font-weight:700;">
-                            <button type="button" onclick="var el=document.getElementById('mqProductQty'); var v=parseInt(el.value)||1; if(v<{{ max(1, $product->stock_quantity) }}) el.value=v+1;">+</button>
+                            <button type="button" aria-label="{{ __('store.common.decrease') }}" onclick="var el=document.getElementById('mqProductQty'); var v=parseInt(el.value)||1; if(v>1) el.value=v-1;">−</button>
+                            <input type="number" name="quantity" id="mqProductQty" aria-label="{{ __('store.common.qty') }}" inputmode="numeric" value="1" min="1" max="{{ max(1, $product->stock_quantity) }}" style="width:50px;text-align:center;background:transparent;border:none;color:inherit;font-weight:700;">
+                            <button type="button" aria-label="{{ __('store.common.increase') }}" onclick="var el=document.getElementById('mqProductQty'); var v=parseInt(el.value)||1; if(v<{{ max(1, $product->stock_quantity) }}) el.value=v+1;">+</button>
                         </div>
                     </div>
 
@@ -226,20 +227,20 @@
                             <button type="submit" class="mq-btn mq-btn-primary" id="mqMainAddBtn">{{ __('store.product.add_cart') }}</button>
                             <button type="submit" formaction="{{ route('store.cart.add') }}" name="buy_now" value="1" class="mq-btn mq-btn-ghost">{{ __('store.product.buy_now') }}</button>
                         @else
-                            <button type="button" class="mq-btn mq-btn-ghost" disabled style="opacity:.6;">{{ $inStock ? ($locale === 'ar' ? 'السعر عند الطلب' : 'Price on request') : ($locale === 'ar' ? 'المنتج غير متوفر حالياً' : 'Out of stock') }}</button>
+                            <button type="button" class="mq-btn mq-btn-ghost" disabled style="opacity:.6;">{{ $inStock ? __('store.product.price_on_request') : __('store.shop.out_of_stock') }}</button>
                         @endif
                     </div>
                 </form>
 
                 <ul class="mq-product-assurance">
-                    <li><a href="{{ route('store.shipping') }}">{{ $locale === 'ar' ? 'سياسة الشحن والتوصيل' : 'Shipping & delivery policy' }}</a></li>
-                    <li><a href="{{ route('store.returns') }}">{{ $locale === 'ar' ? 'الاستبدال والاسترجاع' : 'Exchange & returns' }}</a></li>
-                    <li><a href="{{ route('store.contact') }}">{{ $locale === 'ar' ? 'اسأل عن المنتج' : 'Ask about this product' }}</a></li>
+                    <li><a href="{{ route('store.shipping') }}">{{ __('store.product.shipping_policy') }}</a></li>
+                    <li><a href="{{ route('store.returns') }}">{{ __('store.footer.returns') }}</a></li>
+                    <li><a href="{{ route('store.contact') }}">{{ __('store.product.ask') }}</a></li>
                 </ul>
 
                 @if ($canBuy)
                     <div class="mq-sticky-buy" id="mqStickyBuy">
-                        <div class="mq-sticky-price">{{ $hasPrice ? number_format($initialPrice, 2) . ' ' . __('store.common.egp') : ($locale === 'ar' ? 'يبدأ من سعر الخيار' : 'See options') }}</div>
+                        <div class="mq-sticky-price" id="mqStickyPrice" data-currency="{{ __('store.common.egp') }}">{{ $hasPrice ? number_format($initialPrice, 2) . ' ' . __('store.common.egp') : __('store.product.see_options') }}</div>
                         <button type="submit" form="mqProductForm" class="mq-btn mq-btn-primary">{{ __('store.product.add_cart') }}</button>
                     </div>
                 @endif
@@ -250,11 +251,21 @@
                     const price = parseFloat(radio.dataset.price);
                     const optId = radio.dataset.id;
                     if (!isNaN(price)) {
+                        const formatted = price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                         const valEl = document.getElementById('mqPriceValue');
                         if (valEl) {
-                            valEl.innerText = price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            valEl.innerText = formatted;
+                            valEl.style.fontSize = '';
                             valEl.style.transform = 'scale(1.08)';
                             setTimeout(() => { valEl.style.transform = 'none'; }, 200);
+                        }
+                        const currencyEl = document.getElementById('mqPriceCurrency');
+                        if (currencyEl) {
+                            currencyEl.hidden = false;
+                        }
+                        const stickyEl = document.getElementById('mqStickyPrice');
+                        if (stickyEl) {
+                            stickyEl.innerText = formatted + ' ' + (stickyEl.dataset.currency || '');
                         }
                         const sublabel = document.getElementById('mqPriceSublabel');
                         if (sublabel) {
@@ -286,7 +297,7 @@
 
         @if ($relatedProducts->isNotEmpty())
             <div style="margin-top:4rem;">
-                <h2 style="font-size:1.4rem;margin-bottom:1.5rem;">{{ __('store.product.related') ?? 'منتجات ذات صلة' }}</h2>
+                <h2 style="font-size:1.4rem;margin-bottom:1.5rem;">{{ __('store.product.related') }}</h2>
                 <div class="mq-products">
                     @include('store.partials.products', ['products' => $relatedProducts, 'enhanced' => true])
                 </div>
@@ -357,7 +368,7 @@
                                 class="mq-modal-thumb {{ $idx === 0 ? 'is-active' : '' }}" 
                                 data-index="{{ $idx }}"
                                 data-url="{{ $gImg['url'] }}"
-                                aria-label="صورة {{ $idx + 1 }}">
+                                aria-label="{{ __('store.product.image_n', ['n' => $idx + 1]) }}">
                             <img src="{{ $gImg['url'] }}" alt="">
                         </button>
                     @endforeach
@@ -708,10 +719,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (e.key === 'Escape') {
             closeZoomModal();
-        } else if (e.key === 'ArrowRight') {
-            setActiveImage(currentIndex - 1);
-        } else if (e.key === 'ArrowLeft') {
-            setActiveImage(currentIndex + 1);
+        } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            const isRtl = document.documentElement.dir === 'rtl';
+            const forward = (e.key === 'ArrowRight') !== isRtl;
+            setActiveImage(currentIndex + (forward ? 1 : -1));
         } else if (e.key === '+' || e.key === '=') {
             zoomBy(0.4);
         } else if (e.key === '-' || e.key === '_') {

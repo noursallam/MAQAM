@@ -50,7 +50,7 @@ Route::get('/about', [StorefrontController::class, 'about'])->name('store.about'
 Route::get('/links', [\App\Http\Controllers\Store\LinkPageController::class, 'show'])->name('store.links');
 Route::get('/links/go/{item}', [\App\Http\Controllers\Store\LinkPageController::class, 'go'])->name('store.links.go');
 Route::get('/contact', [StorefrontController::class, 'contact'])->name('store.contact');
-Route::post('/contact', [StorefrontController::class, 'submitContact'])->name('store.contact.submit');
+Route::post('/contact', [StorefrontController::class, 'submitContact'])->middleware('throttle:5,1')->name('store.contact.submit');
 Route::get('/blog', [StorefrontController::class, 'blog'])->name('store.blog');
 Route::get('/loyalty', [StorefrontController::class, 'loyalty'])->name('store.loyalty');
 Route::get('/faq', [StorefrontController::class, 'faq'])->name('store.faq');
@@ -79,8 +79,9 @@ Route::prefix('cart')->name('store.cart.')->group(function () {
 Route::get('/cart', [CartController::class, 'index'])->name('store.cart');
 
 // Checkout & Order Routes
-Route::get('/checkout', [CheckoutController::class, 'index'])->name('store.checkout');
-Route::post('/checkout', [CheckoutController::class, 'process'])->name('store.checkout.process');
+Route::get('/checkout', [CheckoutController::class, 'index'])->middleware('active')->name('store.checkout');
+// Guests may order, so this is also the cheapest way to create accounts and send WhatsApp messages: rate-limit it
+Route::post('/checkout', [CheckoutController::class, 'process'])->middleware(['active', 'throttle:6,1'])->name('store.checkout.process');
 Route::get('/order/confirmation/{orderNumber}', [CheckoutController::class, 'confirmation'])->name('store.order.confirmation');
 
 // Kashier Payment Gateway Callback & Webhook Routes
@@ -99,12 +100,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/login/whatsapp/check', [CustomerAuthController::class, 'checkWhatsApp'])->middleware('throttle:30,1')->name('store.login.whatsapp.check');
     Route::post('/login/whatsapp/verify', [CustomerAuthController::class, 'verifyWhatsApp'])->middleware('throttle:10,1')->name('store.login.whatsapp.verify');
     Route::get('/register', [CustomerAuthController::class, 'showRegister'])->name('store.register');
-    Route::post('/register', [CustomerAuthController::class, 'register'])->name('store.register.submit');
+    Route::post('/register', [CustomerAuthController::class, 'register'])->middleware('throttle:6,1')->name('store.register.submit');
 });
 Route::post('/logout', [CustomerAuthController::class, 'logout'])->name('store.logout');
 
 // Customer Profile
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/profile', [CustomerProfileController::class, 'index'])->name('store.profile');
     Route::put('/profile', [CustomerProfileController::class, 'update'])->name('store.profile.update');
     // TEMPORARY / EXPERIMENTAL (تجريبي مؤقت): website lucky wheel, see Store\SpinController

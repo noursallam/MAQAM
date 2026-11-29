@@ -37,18 +37,17 @@
 
         <div class="mq-about-grid" style="margin-top:1.5rem">
             <div class="mq-panel mq-prose">
-                <h3>{{ __('store.loyalty.ranks') }} (رتب الأعضاء والولاء)</h3>
+                <h3>{{ __('store.loyalty.ranks') }}</h3>
                 <ul>
                     @foreach ($ranks as $r)
                         <li>
-                            <strong style="color:var(--mq-gold);">{{ $locale === 'ar' ? $r->name_ar : $r->name_en }}</strong>:
-                            تبدأ من {{ number_format($r->min_points) }} نقطة 
+                            <strong style="color:var(--mq-gold);">{{ $locale === 'ar' ? ($r->name_ar ?: $r->name_en) : ($r->name_en ?: $r->name_ar) }}</strong>:
                             @if ($r->max_points)
-                                حتى {{ number_format($r->max_points) }} نقطة.
+                                {{ __('store.loyalty.rank_range', ['min' => number_format($r->min_points), 'max' => number_format($r->max_points)]) }}
                             @else
-                                فما فوق.
+                                {{ __('store.loyalty.rank_from', ['min' => number_format($r->min_points)]) }}
                             @endif
-                            (مكافأة مسح QR: {{ $r->customer_points_per_scan }} نقطة لكل مسح).
+                            {{ __('store.loyalty.rank_scan', ['points' => $r->customer_points_per_scan]) }}
                         </li>
                     @endforeach
                 </ul>
@@ -57,8 +56,8 @@
                     <h3 style="margin-top:2rem;">{{ __('store.loyalty.wheel') }}</h3>
                     <p>{{ __('store.loyalty.wheel_text') }}</p>
                     <p style="color:var(--mq-muted);font-size:.92rem;">
-                        جوائز العجلة المتاحة: 
-                        {{ $wheelPrizes->pluck($locale === 'ar' ? 'label_ar' : 'label_en')->filter()->join('، ') }}.
+                        {{ __('store.loyalty.wheel_prizes') }}
+                        {{ $wheelPrizes->pluck($locale === 'ar' ? 'label_ar' : 'label_en')->filter()->join($locale === 'ar' ? '، ' : ', ') }}.
                     </p>
                 @endif
             </div>
@@ -69,13 +68,13 @@
                     <li>{{ __('store.loyalty.note_1') }}</li>
                     <li>{{ __('store.loyalty.note_2') }}</li>
                     <li>{{ __('store.loyalty.note_3') }}</li>
-                    <li>يمكنك استبدال نقاطك في أي وقت كخصم مباشر أثناء إتمام الشراء عند اختيار الدفع عبر المحفظة.</li>
+                    <li>{{ __('store.loyalty.note_redeem') }}</li>
                 </ul>
                 <div style="margin-top:1.5rem;">
                     @auth
                         <a href="{{ route('store.profile') }}#wallet" class="mq-btn mq-btn-primary">{{ __('store.loyalty.my_wallet') }}</a>
                     @else
-                        <a href="{{ route('store.register') }}" class="mq-btn mq-btn-primary">أنشئ حسابك وابدأ جمع النقاط</a>
+                        <a href="{{ route('store.register') }}" class="mq-btn mq-btn-primary">{{ __('store.loyalty.register_cta') }}</a>
                     @endauth
                 </div>
             </div>

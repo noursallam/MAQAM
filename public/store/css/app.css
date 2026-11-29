@@ -160,9 +160,11 @@ html[dir="rtl"] .mq-announce-track {
   animation-name: mq-announce-marquee-rtl;
 }
 
+/* In RTL the track hangs from the right edge, so the mirror of the LTR loop is 0 → +50%.
+   (-50% → 0 slid both copies off the left edge, leaving the bar blank half the time.) */
 @keyframes mq-announce-marquee-rtl {
-  from { transform: translate3d(-50%, 0, 0); }
-  to { transform: translate3d(0, 0, 0); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(50%, 0, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1777,6 +1779,20 @@ html[data-theme="light"] .mq-empty-card {
 
 .mq-field textarea { min-height: 120px; resize: vertical; }
 
+.mq-field [aria-invalid="true"] { border-color: #f87171; }
+.mq-field-error {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.82rem;
+  color: #f87171;
+}
+.mq-field-hint {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--mq-muted);
+}
+
 /* Product details */
 .mq-product-layout {
   display: grid;
@@ -3355,11 +3371,16 @@ html[dir="ltr"] .mq-feature-banner-media { order: 0; }
 }
 
 .mq-gallery-prev {
-  right: 1rem;
+  inset-inline-start: 1rem;
 }
 
 .mq-gallery-next {
-  left: 1rem;
+  inset-inline-end: 1rem;
+}
+
+[dir="rtl"] .mq-gallery-arrow svg,
+[dir="rtl"] .mq-modal-arrow svg {
+  transform: scaleX(-1);
 }
 
 /* Stage Expand Button */
@@ -3645,11 +3666,11 @@ html[dir="ltr"] .mq-feature-banner-media { order: 0; }
 }
 
 .mq-modal-prev {
-  right: 1.5rem;
+  inset-inline-start: 1.5rem;
 }
 
 .mq-modal-next {
-  left: 1.5rem;
+  inset-inline-end: 1.5rem;
 }
 
 /* Floating Bottom Hint */
@@ -3737,4 +3758,8 @@ html[dir="ltr"] .mq-feature-banner-media { order: 0; }
   .mq-sticky-price { font-weight: 700; color: var(--mq-gold); }
   .mq-sticky-buy .mq-btn { min-height: 44px; flex: 0 0 auto; }
   body:has(.mq-sticky-buy) { padding-bottom: 76px; }
+  /* The call/WhatsApp/chat buttons sat on top of the price and "add to cart"; lift them above the bar */
+  body:has(.mq-sticky-buy) .mq-float { bottom: calc(76px + .75rem + env(safe-area-inset-bottom)); }
+  body:has(.mq-sticky-buy) .mq-chat-toggle { bottom: calc(76px + .75rem + env(safe-area-inset-bottom)); }
+  body:has(.mq-sticky-buy) .mq-chat-panel { bottom: calc(76px + 4.5rem + env(safe-area-inset-bottom)); }
 }

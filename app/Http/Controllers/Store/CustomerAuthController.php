@@ -53,6 +53,8 @@ class CustomerAuthController extends Controller
             ]);
         }
 
+        $this->ensureActive($user);
+
         // No password: the customer proves the number by messaging us on WhatsApp first
         if (empty($validated['password'])) {
             if (! $this->whatsAppOtp->businessNumber()) {
@@ -137,14 +139,27 @@ class CustomerAuthController extends Controller
 
     private function completeLogin(User $user): RedirectResponse
     {
+        $this->ensureActive($user);
+
+        // Logging in regenerates the session id, so remember the guest cart's id first
+        $guestSessionId = session()->getId();
         Auth::login($user, true);
 
-        // Migrate guest cart
-        $this->cartService->transferGuestCartToUser($user->id);
+        $this->cartService->transferGuestCartToUser($user->id, $guestSessionId);
 
         return redirect()->intended(route('store.profile'))
             ->with('success', __('store.auth.welcome_back', ['name' => $user->full_name]))
             ->with('ask_permissions', true);
+    }
+
+    /**
+     * A frozen account (admin "freeze") must not sign in on the website either.
+     */
+    private function ensureActive(User $user): void
+    {
+        if (! $user->is_active) {
+            throw ValidationException::withMessages(['phone' => __('api.account_frozen')]);
+        }
     }
 
     public function showRegister(): View|RedirectResponse
@@ -195,10 +210,11 @@ class CustomerAuthController extends Controller
             'total_points_spent' => 0,
         ]);
 
+        $guestSessionId = session()->getId();
         Auth::login($user, true);
 
-        // Transfer any guest cart
-        $this->cartService->transferGuestCartToUser($user->id);
+        // Bring along what they put in the cart before registering
+        $this->cartService->transferGuestCartToUser($user->id, $guestSessionId);
 
         return redirect()->intended(route('store.profile'))
             ->with('success', __('store.auth.registration_successful'))

@@ -92,3 +92,26 @@ Artisan::command('locations:geocode {--limit=50}', function (ReverseGeocoder $ge
 })->purpose('Fill in country and governorate for saved visitor locations');
 
 Schedule::command('locations:geocode')->everyTenMinutes()->withoutOverlapping();
+
+// A card payment that never completes still holds stock, the coupon use and any reward it spent.
+// Kashier lets the customer retry inside the same session, so a single failure is not final;
+// after two hours with no successful payment the order is released.
+Artisan::command('orders:release-unpaid {--hours=2}', function () {
+    $released = 0;
+
+    \App\Models\Order::query()
+        ->where('payment_method', 'kashier')
+        ->whereIn('payment_status', ['pending', 'failed'])
+        ->where('status', '!=', 'cancelled')
+        ->where('created_at', '<', now()->subHours((int) $this->option('hours')))
+        ->chunkById(100, function ($orders) use (&$released) {
+            foreach ($orders as $order) {
+                app(\App\Services\Store\OrderPlacementService::class)->cancel($order, 'Card payment not completed', notify: false);
+                $released++;
+            }
+        });
+
+    $this->info("Released {$released} unpaid card orders.");
+})->purpose('Cancel card orders left unpaid, returning their stock, coupon use and reward');
+
+Schedule::command('orders:release-unpaid')->everyFifteenMinutes()->withoutOverlapping();

@@ -89,17 +89,22 @@ class CustomerProfileController extends Controller
         ]);
 
         if (! empty($validated['city']) || ! empty($validated['address'])) {
-            ShippingAddress::updateOrCreate(
-                ['user_id' => $user->id, 'is_default' => true],
-                [
-                    'recipient_name' => $validated['full_name'],
-                    'phone' => $user->phone_number,
-                    'city' => $validated['city'] ?? 'Cairo',
-                    'governorate' => $validated['city'] ?? 'Cairo',
-                    'address_line1' => $validated['address'] ?? 'Primary Address',
-                    'country' => 'Egypt',
-                ]
-            );
+            $address = ShippingAddress::firstOrNew(['user_id' => $user->id, 'is_default' => true]);
+
+            // Only what was typed changes; a blank field keeps the saved value
+            $address->fill(array_filter([
+                'recipient_name' => $validated['full_name'],
+                'phone' => $address->phone ?: $user->phone_number,
+                'city' => $validated['city'] ?? null,
+                'address_line1' => $validated['address'] ?? null,
+            ], fn ($value) => $value !== null && $value !== ''));
+
+            // A new address needs every column; fill the gaps without inventing an address
+            $address->governorate ??= $address->city ?? '';
+            $address->city ??= '';
+            $address->address_line1 ??= '';
+            $address->country ??= 'Egypt';
+            $address->save();
         }
 
         return back()->with('success', __('store.profile.saved'));

@@ -49,14 +49,15 @@ class OrderPlacementService
                 ->get()
                 ->keyBy('id');
 
-            foreach ($cart->items as $item) {
-                $product = $products->get($item->product_id);
+            // Several lines (options, colours) can draw on one product's stock: check their sum
+            foreach ($cart->items->groupBy('product_id') as $productId => $lines) {
+                $product = $products->get($productId);
 
                 if (! $product || ! $product->is_active) {
                     throw new ApiException('PRODUCT_UNAVAILABLE', __('store.cart.product_unavailable'), 422);
                 }
 
-                if ($item->quantity > $product->stock_quantity) {
+                if ($lines->sum('quantity') > $product->stock_quantity) {
                     throw new ApiException('OUT_OF_STOCK', __('api.checkout.out_of_stock', [
                         'product' => $product->name_ar,
                         'available' => $product->stock_quantity,
@@ -74,6 +75,15 @@ class OrderPlacementService
 
             if ($summary['reward'] && ! $reward?->isUsable()) {
                 throw new ApiException('INVALID_COUPON', __('store.cart.invalid_coupon'), 422);
+            }
+
+            // Lock the coupon too, so simultaneous orders cannot go past its usage limit
+            if ($summary['coupon']) {
+                $locked = \App\Models\Coupon::whereKey($summary['coupon']->id)->lockForUpdate()->first();
+
+                if (! $locked?->isCurrentlyValid()) {
+                    throw new ApiException('INVALID_COUPON', __('store.cart.invalid_coupon'), 422);
+                }
             }
 
             $customer = null;
