@@ -34,11 +34,11 @@
                     <td>
                         @if($req->status === 'pending')
                             <div class="flex gap-2">
-                                <form method="POST" action="{{ route('admin.merchant-change-requests.approve', $req) }}">
+                                <form method="POST" action="{{ route('admin.merchant-change-requests.approve', $req) }}" onsubmit="return confirm(@js(__('admin.merchant_change.approve_confirm')))">
                                     @csrf
                                     <button class="ui-btn ui-btn-primary text-xs">{{ __('admin.merchants.approve') }}</button>
                                 </form>
-                                <form method="POST" action="{{ route('admin.merchant-change-requests.reject', $req) }}">
+                                <form method="POST" action="{{ route('admin.merchant-change-requests.reject', $req) }}" onsubmit="return confirm(@js(__('admin.merchant_change.reject_confirm')))">
                                     @csrf
                                     <button class="ui-btn ui-btn-danger text-xs">{{ __('admin.merchants.reject') }}</button>
                                 </form>

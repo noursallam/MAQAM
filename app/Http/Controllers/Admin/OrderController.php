@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\Store\OrderNotifier;
+use App\Services\Store\OrderPlacementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -58,11 +59,32 @@ class OrderController extends Controller
     {
         $data = $request->validate([
             'status' => ['required', 'in:new,processing,shipped,delivered,cancelled,refunded'],
-            'cancellation_reason' => ['nullable', 'string'],
+            'cancellation_reason' => ['nullable', 'string', 'max:500'],
         ]);
 
         if (! $this->canMove($order->status, $data['status'])) {
             return back()->with('error', __('admin.orders.invalid_transition'));
+        }
+
+        // Cancelling or refunding gives back what the order took: stock, the coupon use, a used
+        // reward and wallet points - the same as a cancellation from the shop or the app
+        if (in_array($data['status'], ['cancelled', 'refunded'], true)) {
+            $order = app(OrderPlacementService::class)->cancel($order, ($data['cancellation_reason'] ?? '') ?: 'Cancelled from the dashboard', notify: false);
+
+            if ($data['status'] === 'refunded') {
+                $wasPaid = in_array($order->payment_status, ['paid', 'refunded'], true);
+                $order->update([
+                    'status' => 'refunded',
+                    'payment_status' => $wasPaid ? 'refunded' : $order->payment_status,
+                ]);
+                if ($wasPaid) {
+                    $order->payments()->update(['status' => 'refunded']);
+                }
+            }
+
+            app(OrderNotifier::class)->statusChanged($order->fresh());
+
+            return back()->with('success', __('admin.orders.update_status').': '.__('admin.orders.'.$data['status']));
         }
 
         $updates = ['status' => $data['status']];
@@ -72,10 +94,6 @@ class OrderController extends Controller
         }
         if ($data['status'] === 'delivered') {
             $updates['delivered_at'] = now();
-        }
-        if (in_array($data['status'], ['cancelled', 'refunded'], true)) {
-            $updates['cancelled_at'] = now();
-            $updates['cancellation_reason'] = $data['cancellation_reason'] ?? null;
         }
 
         $statusChanged = $order->status !== $data['status'];

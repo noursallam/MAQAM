@@ -50,7 +50,7 @@
                 <div>
                     <div class="font-semibold">{{ $n->title }}</div>
                     <div class="mt-1 text-sm ui-muted">{{ $n->body }}</div>
-                    <div class="mt-2 ui-muted">{{ $n->user?->full_name }} · {{ __('admin.notifications.'.$n->type) }}</div>
+                    <div class="mt-2 ui-muted">{{ $n->user?->full_name }} · {{ trans()->has('admin.notifications.'.$n->type) ? __('admin.notifications.'.$n->type) : ucfirst(str_replace('_', ' ', (string) $n->type)) }}</div>
                 </div>
                 <span class="ui-badge {{ $n->is_read ? 'ui-badge-muted' : 'ui-badge-gold' }}">
                     {{ $n->is_read ? __('admin.notifications.read') : __('admin.notifications.unread') }}

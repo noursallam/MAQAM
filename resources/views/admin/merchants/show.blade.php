@@ -60,7 +60,7 @@
             @if($customer)
                 <div class="ui-divider px-6 pb-6 pt-4">
                     <a href="{{ route('admin.customers.show', $customer) }}" class="text-xs font-semibold text-maqam-gold-dark underline">{{ __('admin.merchants.customer_account') }}</a>
-                    <span class="ui-muted text-xs"> · {{ $customer->rank?->name_ar ?? '—' }} · {{ number_format($customer->points_balance) }} {{ __('admin.merchants.points') }}</span>
+                    <span class="ui-muted text-xs"> · {{ (app()->getLocale() === 'ar' ? ($customer->rank?->name_ar ?: $customer->rank?->name_en) : ($customer->rank?->name_en ?: $customer->rank?->name_ar)) ?: '—' }} · {{ number_format($customer->points_balance) }} {{ __('admin.merchants.points') }}</span>
                 </div>
             @endif
         </div>
@@ -145,7 +145,7 @@
                                     @endif
                                     <div class="ui-muted text-xs" dir="ltr">{{ $scan->customer?->user?->phone_number }}</div>
                                 </td>
-                                <td>{{ $scan->qrCode?->categoryPrize?->name_ar ?? '—' }}</td>
+                                <td>{{ (app()->getLocale() === 'ar' ? ($scan->qrCode?->categoryPrize?->name_ar ?: $scan->qrCode?->categoryPrize?->name_en) : ($scan->qrCode?->categoryPrize?->name_en ?: $scan->qrCode?->categoryPrize?->name_ar)) ?: '—' }}</td>
                                 <td><code class="text-xs" dir="ltr">{{ $scan->qrCode?->serial_code }}</code></td>
                                 <td class="font-semibold text-maqam-gold-dark">+{{ $scan->points_awarded_merchant }}</td>
                                 <td class="whitespace-nowrap">{{ $scan->scanned_at?->format('Y-m-d H:i') }}</td>

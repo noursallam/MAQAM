@@ -147,40 +147,56 @@ class ProductImportController extends Controller
                 }
 
                 try {
-                    $categoryId = $data['category_id'] !== '' ? (int) $data['category_id'] : null;
-                    if (! $categoryId && ! empty($data['category_slug'])) {
-                        $categoryId = Category::where('slug', $data['category_slug'])->value('id');
+                    // Optional columns may be missing from the file entirely
+                    $cell = fn (string $key) => $data[$key] ?? '';
+
+                    $price = str_replace(',', '', $cell('price'));
+                    $stock = $cell('stock_quantity');
+                    if (! is_numeric($price) || (float) $price < 0) {
+                        throw new \RuntimeException(__('validation.min.numeric', ['attribute' => 'price', 'min' => 0]));
                     }
-                    if (! $categoryId) {
-                        $categoryId = Category::query()->value('id');
-                    }
-                    if (! $categoryId) {
-                        throw new \RuntimeException(__('admin.import.no_category'));
+                    if ($stock !== '' && (! is_numeric($stock) || (int) $stock < 0)) {
+                        throw new \RuntimeException(__('validation.min.numeric', ['attribute' => 'stock_quantity', 'min' => 0]));
                     }
 
-                    $payload = [
-                        'category_id' => $categoryId,
-                        'name_en' => $data['name_en'],
-                        'name_ar' => $data['name_ar'],
-                        'price' => (float) str_replace(',', '', $data['price']),
-                        'stock_quantity' => (int) ($data['stock_quantity'] !== '' ? $data['stock_quantity'] : 0),
-                        'description_en' => $data['description_en'] ?? null,
-                        'description_ar' => $data['description_ar'] ?? null,
-                        'production_code' => ($data['production_code'] ?? '') !== '' ? $data['production_code'] : null,
-                        'is_active' => ! isset($data['is_active']) || $data['is_active'] === ''
-                            ? true
-                            : in_array(strtolower($data['is_active']), ['1', 'true', 'yes', 'y'], true),
-                    ];
+                    $categoryId = $cell('category_id') !== '' ? (int) $cell('category_id') : null;
+                    if (! $categoryId && $cell('category_slug') !== '') {
+                        $categoryId = Category::where('slug', $cell('category_slug'))->value('id');
+                    }
 
-                    $sku = $data['sku'] ?? '';
+                    $sku = $cell('sku');
                     $product = $sku !== ''
                         ? Product::where('sku', $sku)->first()
                         : null;
+
+                    if (! $categoryId && ! $product) {
+                        $categoryId = Category::query()->value('id');
+                    }
+                    if (! $categoryId && ! $product) {
+                        throw new \RuntimeException(__('admin.import.no_category'));
+                    }
+
+                    // Only what the row actually says: an empty or missing cell keeps the saved value
+                    // on update (re-importing without descriptions must not wipe them, nor reset stock)
+                    $payload = array_filter([
+                        'category_id' => $categoryId,
+                        'name_en' => $cell('name_en'),
+                        'name_ar' => $cell('name_ar'),
+                        'price' => (float) $price,
+                        'stock_quantity' => $stock !== '' ? (int) $stock : null,
+                        'description_en' => $cell('description_en'),
+                        'description_ar' => $cell('description_ar'),
+                        'production_code' => $cell('production_code'),
+                        'is_active' => $cell('is_active') === ''
+                            ? null
+                            : in_array(strtolower($cell('is_active')), ['1', 'true', 'yes', 'y'], true),
+                    ], fn ($value) => $value !== null && $value !== '');
 
                     if ($product) {
                         $product->update($payload);
                         $updated++;
                     } else {
+                        $payload += ['stock_quantity' => 0, 'is_active' => true];
                         if ($sku === '') {
                             $payload['sku'] = $this->skuGenerator->makeFromProductData(
                                 $payload['name_en'],
@@ -206,7 +222,9 @@ class ProductImportController extends Controller
             DB::rollBack();
             fclose($handle);
 
-            return back()->withErrors(['file' => $e->getMessage()]);
+            report($e);
+
+            return back()->withErrors(['file' => __('admin.import.failed')]);
         }
 
         fclose($handle);

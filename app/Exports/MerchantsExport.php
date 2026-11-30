@@ -16,7 +16,12 @@ class MerchantsExport implements FromQuery, WithHeadings, WithMapping, ShouldAut
 {
     public function query(): Builder|EloquentBuilder|Relation
     {
-        return Merchant::query()->with('user')->latest()->orderBy('id');
+        return Merchant::query()
+            ->with('user')
+            ->withCount(['qrScans', 'boundCustomers'])
+            ->withSum('qrScans', 'points_awarded_merchant')
+            ->latest()
+            ->orderBy('id');
     }
 
     public function headings(): array
@@ -32,9 +37,9 @@ class MerchantsExport implements FromQuery, WithHeadings, WithMapping, ShouldAut
             $merchant->user?->full_name,
             $merchant->user?->phone_number,
             $merchant->is_approved ? 'نعم' : 'لا',
-            User::where('bound_merchant_id', $merchant->id)->count(),
-            $merchant->qrScans()->count(),
-            (int) $merchant->qrScans()->sum('points_awarded_merchant'),
+            $merchant->bound_customers_count,
+            $merchant->qr_scans_count,
+            (int) $merchant->qr_scans_sum_points_awarded_merchant,
             $merchant->created_at?->format('Y-m-d'),
         ];
     }

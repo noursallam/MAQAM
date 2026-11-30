@@ -34,7 +34,7 @@
                             <img src="{{ $rank->icon_url }}" alt="{{ $rank->name_en }}" class="h-14 w-14 object-contain">
                         @endif
                         <div>
-                            <div class="text-xl font-semibold">{{ $rank->name_ar }}</div>
+                            <div class="text-xl font-semibold">{{ (app()->getLocale() === 'ar' ? ($rank->name_ar ?: $rank->name_en) : ($rank->name_en ?: $rank->name_ar)) }}</div>
                             <div class="ui-muted">{{ $rank->name_en }}</div>
                         </div>
                     </div>

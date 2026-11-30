@@ -325,30 +325,39 @@ class QrCodeController extends Controller
         $jsonContent = file_get_contents($request->file('json_file')->getPathname());
         $data = json_decode($jsonContent, true);
 
-        if (! isset($data['batch_id'], $data['codes']) || ! is_array($data['codes'])) {
-            return back()->with('error', 'Invalid JSON backup file format.');
+        // The batch id becomes a file name under storage/app/qr-batches, so only plain ids are accepted
+        if (! isset($data['batch_id'], $data['codes']) || ! is_array($data['codes'])
+            || ! is_string($data['batch_id']) || ! preg_match('/^[A-Za-z0-9_-]{1,100}$/', $data['batch_id'])) {
+            return back()->with('error', __('admin.qr.restore_invalid'));
         }
 
         $batchId = $data['batch_id'];
+        $knownCategories = \App\Models\CategoryPrize::pluck('id')->map(fn ($id) => (int) $id)->all();
         $restoredCount = 0;
         $skippedCount = 0;
         $categoryId = null;
 
         foreach ($data['codes'] as $codeData) {
-            $serial = $codeData['serial_code'] ?? null;
+            $serial = is_array($codeData) ? ($codeData['serial_code'] ?? null) : null;
+            $rowCategory = isset($codeData['category_id']) && in_array((int) $codeData['category_id'], $knownCategories, true)
+                ? (int) $codeData['category_id']
+                : null;
 
-            if (QrCode::where('serial_code', $serial)->exists()) {
+            // A row without a serial or pointing at a missing category would fail the insert
+            if (! is_string($serial) || $serial === '' || (isset($codeData['category_id']) && ! $rowCategory)
+                || QrCode::where('serial_code', $serial)->exists()) {
                 $skippedCount++;
                 continue;
             }
 
-            $categoryId = $codeData['category_id'] ?? $categoryId;
+            $categoryId = $rowCategory ?? $categoryId;
+            $status = $codeData['status'] ?? 'active';
 
             QrCode::create([
                 'serial_code' => $serial,
-                'category_id' => $codeData['category_id'] ?? null,
-                'points_awarded' => $codeData['points_awarded'] ?? 0,
-                'status' => $codeData['status'] ?? 'active',
+                'category_id' => $rowCategory,
+                'points_awarded' => max(0, (int) ($codeData['points_awarded'] ?? 0)),
+                'status' => in_array($status, ['active', 'used', 'expired'], true) ? $status : 'active',
                 'generated_at' => $codeData['generated_at'] ?? now(),
                 'batch_id' => $batchId,
             ]);
@@ -369,7 +378,7 @@ class QrCodeController extends Controller
             );
         }
 
-        return back()->with('success', "Restored {$restoredCount} codes from batch {$batchId}. Skipped {$skippedCount} existing codes.");
+        return back()->with('success', __('admin.qr.restored', ['restored' => $restoredCount, 'batch' => $batchId, 'skipped' => $skippedCount]));
     }
 
     public function destroyBatch(Request $request, string $batchId): RedirectResponse

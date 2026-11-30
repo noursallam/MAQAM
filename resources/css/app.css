@@ -193,6 +193,12 @@
         box-shadow: 0 0 0 4px rgba(197, 160, 89, 0.14);
     }
 
+    .ui-input[aria-invalid="true"],
+    .ui-select[aria-invalid="true"],
+    .ui-textarea[aria-invalid="true"] {
+        border-color: #DC2626;
+    }
+
     /* Soft, pill-shaped status labels */
     .ui-badge {
         display: inline-flex;
@@ -322,6 +328,7 @@
 
     .ui-table-wrap {
         overflow: hidden;
+        overflow-x: auto;
         background: #fff;
         border: 1px solid #ECECEF;
         border-radius: 1.25rem;
@@ -394,6 +401,40 @@
 
     .ui-header-icon:hover {
         background: #F7F7F8;
+    }
+
+    /* Admin shell: sidebar is fixed from lg up, an off-canvas drawer below it */
+    .admin-sidebar {
+        transition: transform .2s ease;
+    }
+
+    .admin-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 35;
+        background: rgba(18, 19, 23, 0.4);
+    }
+
+    .admin-menu-btn {
+        display: inline-flex;
+    }
+
+    @media (max-width: 1023.98px) {
+        [dir="rtl"] .admin-sidebar { transform: translateX(100%); }
+        [dir="ltr"] .admin-sidebar { transform: translateX(-100%); }
+        .admin-sidebar.is-open { transform: none; }
+    }
+
+    @media (min-width: 1024px) {
+        .admin-main { margin-inline-start: 18rem; }
+        .admin-menu-btn,
+        .admin-overlay { display: none; }
+    }
+
+    form[aria-busy="true"] button[type="submit"],
+    form[aria-busy="true"] button:not([type]) {
+        cursor: progress;
+        opacity: .7;
     }
 
     /* Sidebar */

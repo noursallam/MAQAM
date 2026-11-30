@@ -13,25 +13,29 @@
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ __('admin.qr.name_ar') }}</label>
-                <input name="name_ar" value="{{ old('name_ar', $category->name_ar) }}" required class="ui-input" dir="rtl">
+                <input name="name_ar" value="{{ old('name_ar', $category->name_ar) }}" required class="ui-input" dir="rtl" @error('name_ar') aria-invalid="true" @enderror>
+                @include('admin.components.field-error', ['field' => 'name_ar'])
             </div>
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ __('admin.qr.name_en') }}</label>
-                <input name="name_en" value="{{ old('name_en', $category->name_en) }}" required class="ui-input" dir="ltr">
+                <input name="name_en" value="{{ old('name_en', $category->name_en) }}" required class="ui-input" dir="ltr" @error('name_en') aria-invalid="true" @enderror>
+                @include('admin.components.field-error', ['field' => 'name_en'])
             </div>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ __('admin.qr.points') }}</label>
-                <input type="number" name="points_value" min="0" value="{{ old('points_value', $category->points_value) }}" required class="ui-input">
+                <input type="number" name="points_value" min="0" value="{{ old('points_value', $category->points_value) }}" required class="ui-input" @error('points_value') aria-invalid="true" @enderror>
+                @include('admin.components.field-error', ['field' => 'points_value'])
             </div>
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ __('admin.qr.type') }}</label>
-                <select name="category_type" class="ui-select">
+                <select name="category_type" class="ui-select" @error('category_type') aria-invalid="true" @enderror>
                     <option value="gift" @selected(old('category_type', $category->category_type) === 'gift')>{{ __('admin.qr.gift') }}</option>
                     <option value="standard" @selected(old('category_type', $category->category_type) === 'standard')>{{ __('admin.qr.standard') }}</option>
                 </select>
+                @include('admin.components.field-error', ['field' => 'category_type'])
             </div>
         </div>
 
@@ -44,26 +48,29 @@
                 <input type="text" name="background_color" id="background_color" pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
                        value="{{ old('background_color', $category->background_color ?: '#22C55E') }}" required
                        class="ui-input flex-1 font-mono" dir="ltr"
-                       oninput="syncColor(this.value)">
+                       oninput="syncColor(this.value)" @error('background_color') aria-invalid="true" @enderror>
+                @include('admin.components.field-error', ['field' => 'background_color'])
             </div>
-            <p class="ui-muted mt-2">مثال: فئة هدايا 1 ← أخضر <code dir="ltr">#22C55E</code></p>
+            <p class="ui-muted mt-2">{{ __('admin.qr.color_example') }} <code dir="ltr">#22C55E</code></p>
         </div>
 
         <div>
-            <label class="mb-1 block text-sm font-medium">صورة الفئة</label>
-            <input type="file" name="image" accept="image/*" class="ui-input">
+            <label class="mb-1 block text-sm font-medium">{{ __('admin.qr.category_image') }}</label>
+            <input type="file" name="image" accept="image/*" class="ui-input" @error('image') aria-invalid="true" @enderror>
+            @include('admin.components.field-error', ['field' => 'image'])
             @if($category->hasImage())
                 <div class="mt-2 flex items-center gap-3">
-                    <img src="{{ $category->image_url }}" alt="{{ $category->name_ar }}" class="h-20 w-20 rounded-lg object-cover border border-[#E6E6EA]">
+                    <img src="{{ $category->image_url }}" alt="{{ app()->getLocale() === 'ar' ? $category->name_ar : ($category->name_en ?: $category->name_ar) }}" class="h-20 w-20 rounded-lg object-cover border border-[#E6E6EA]">
                     <label class="flex items-center gap-2 text-sm text-red-600">
                         <input type="checkbox" name="delete_image" value="1">
-                        حذف الصورة الحالية
+                        {{ __('admin.commerce.delete_current_image') }}
                     </label>
                 </div>
             @endif
-            <p class="ui-muted mt-2">صورة الفئة (اختياري). إذا لم يتم إضافة صورة، سيتم استخدام الصورة الافتراضية.</p>
+            <p class="ui-muted mt-2">{{ __('admin.qr.category_image_hint') }}</p>
         </div>
 
+        <input type="hidden" name="is_active" value="0">
         <label class="flex items-center gap-2 text-sm">
             <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $category->is_active ?? true))>
             {{ __('admin.active') }}

@@ -18,7 +18,7 @@
         <div class="ui-card-static p-5">
             <h3 class="mb-3 ui-section-title">{{ __('admin.nav.products') }}</h3>
             @forelse($products ?? [] as $p)
-                <a href="{{ route('admin.products.edit', $p) }}" class="mb-2 ui-row !justify-start text-sm">{{ $p->name_ar ?: $p->name_en }}</a>
+                <a href="{{ route('admin.products.edit', $p) }}" class="mb-2 ui-row !justify-start text-sm">{{ (app()->getLocale() === 'ar' ? ($p->name_ar ?: $p->name_en) : ($p->name_en ?: $p->name_ar)) }}</a>
             @empty <p class="ui-muted">—</p> @endforelse
         </div>
         <div class="ui-card-static p-5">

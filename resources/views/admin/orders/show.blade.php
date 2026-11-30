@@ -18,6 +18,17 @@
         'cancelled' => __('admin.orders.cancelled'),
         'refunded' => __('admin.orders.refunded'),
     ];
+    $statusColors = [
+        'new' => 'bg-sky-100 text-sky-800 border-sky-200',
+        'processing' => 'bg-amber-100 text-amber-800 border-amber-200',
+        'shipped' => 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        'delivered' => 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        'cancelled' => 'bg-red-100 text-red-800 border-red-200',
+        'refunded' => 'bg-gray-200 text-gray-700 border-gray-300',
+    ];
+    $isAr = app()->getLocale() === 'ar';
+    $paymentMethodLabel = trans()->has('admin.orders.payment_methods.'.strtolower((string) $order->payment_method)) ? __('admin.orders.payment_methods.'.strtolower((string) $order->payment_method)) : $order->payment_method;
+    $paymentStatusLabel = trans()->has('admin.orders.payment_statuses.'.$order->payment_status) ? __('admin.orders.payment_statuses.'.$order->payment_status) : $order->payment_status;
     $idx = array_search($order->status, $flow, true);
     $paymentMethod = strtolower($order->payment_method ?? 'credit');
     $paymentMethodIcons = [
@@ -46,16 +57,16 @@
                 <div class="mt-1 flex items-center gap-2">
                     <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium uppercase {{ $paymentColor }}">
                         {!! $paymentIcon !!}
-                        <span>{{ $order->payment_method }}</span>
+                        <span>{{ $paymentMethodLabel }}</span>
                     </span>
-                    <span class="text-xs text-maqam-muted">{{ $order->payment_status }}</span>
+                    <span class="text-xs text-maqam-muted">{{ $paymentStatusLabel }}</span>
                     <span class="text-[#E6E6EA]">·</span>
-                    <span class="text-xs text-maqam-muted">{{ $order->created_at?->format('M d, Y') }}</span>
+                    <span class="text-xs text-maqam-muted">{{ $order->created_at?->translatedFormat('j F Y') }}</span>
                 </div>
             </div>
         </div>
         <div class="text-end">
-            <div class="text-2xl font-bold text-maqam-ink">{{ number_format($order->total_amount, 0) }} <span class="text-lg font-medium text-maqam-muted">ج.م</span></div>
+            <div class="text-2xl font-bold text-maqam-ink">{{ number_format($order->total_amount, 0) }} <span class="text-lg font-medium text-maqam-muted">{{ __('admin.currency') }}</span></div>
             <span class="ui-badge {{ $statusColors[$order->status] ?? 'ui-badge-muted' }}">{{ $statusLabels[$order->status] ?? $order->status }}</span>
         </div>
     </div>
@@ -86,11 +97,11 @@
                 @foreach($order->items as $item)
                     <div class="ui-row">
                         <div>
-                            <div class="font-medium text-sm">{{ $item->product?->name_ar ?? $item->product?->name_en }}</div>
+                            <div class="font-medium text-sm">{{ $item->product ? ($isAr ? ($item->product->name_ar ?: $item->product->name_en) : ($item->product->name_en ?: $item->product->name_ar)) : '—' }}</div>
                             @if (!empty($item->option_label))
                                 <div class="mt-0.5 inline-block rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 border border-amber-200">{{ $item->option_label }}</div>
                             @endif
-                            <div class="ui-muted mt-0.5">× {{ $item->quantity }} · {{ number_format($item->unit_price, 2) }} ج.م</div>
+                            <div class="ui-muted mt-0.5">× {{ $item->quantity }} · {{ number_format($item->unit_price, 2) }} {{ __('admin.currency') }}</div>
                         </div>
                         <div class="font-semibold text-sm">{{ number_format($item->subtotal, 2) }}</div>
                     </div>
@@ -114,16 +125,16 @@
                 <div class="flex items-center gap-2">
                     <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium uppercase {{ $paymentColor }}">
                         {!! $paymentIcon !!}
-                        <span>{{ $order->payment_method }}</span>
+                        <span>{{ $paymentMethodLabel }}</span>
                     </span>
-                    <span class="text-xs text-maqam-muted">{{ $order->payment_status }}</span>
+                    <span class="text-xs text-maqam-muted">{{ $paymentStatusLabel }}</span>
                 </div>
                 @if(strtolower($order->payment_method ?? '') === 'cod')
                     <div class="mt-2 rounded-lg bg-orange-50 p-2 text-xs text-orange-700">
                         <svg class="inline h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                         </svg>
-                        <span class="mr-1">Cash on Delivery - Collect payment upon delivery</span>
+                        <span class="ms-1">{{ __('admin.orders.cod_note') }}</span>
                     </div>
                 @endif
             </div>
@@ -137,9 +148,9 @@
             </div>
 
             <div class="space-y-1 ui-divider pt-4">
-                <div class="flex justify-between"><span>فرعي</span><span>{{ number_format($order->subtotal, 0) }} ج.م</span></div>
-                <div class="flex justify-between"><span>{{ __('admin.orders.shipping') }}</span><span>{{ number_format($order->shipping_cost, 0) }} ج.م</span></div>
-                <div class="flex justify-between"><span>خصم</span><span>{{ number_format($order->discount, 0) }} ج.م</span></div>
+                <div class="flex justify-between"><span>{{ __('admin.orders.subtotal') }}</span><span>{{ number_format($order->subtotal, 0) }} {{ __('admin.currency') }}</span></div>
+                <div class="flex justify-between"><span>{{ __('admin.orders.shipping') }}</span><span>{{ number_format($order->shipping_cost, 0) }} {{ __('admin.currency') }}</span></div>
+                <div class="flex justify-between"><span>{{ __('admin.orders.discount') }}</span><span>{{ number_format($order->discount, 0) }} {{ __('admin.currency') }}</span></div>
                 @if($order->coupon_code || $order->reward)
                     <div class="flex justify-between text-sm">
                         <span>{{ __('admin.rewards.code') }}</span>
@@ -151,13 +162,13 @@
                         </span>
                     </div>
                 @endif
-                <div class="mt-2 flex justify-between text-lg font-semibold"><span>{{ __('admin.orders.total') }}</span><span>{{ number_format($order->total_amount, 0) }} ج.م</span></div>
+                <div class="mt-2 flex justify-between text-lg font-semibold"><span>{{ __('admin.orders.total') }}</span><span>{{ number_format($order->total_amount, 0) }} {{ __('admin.currency') }}</span></div>
             </div>
         </div>
 
         {{-- Delivery Tracking --}}
         <div class="ui-card-static p-6">
-            <div class="mb-3 ui-section-title">Delivery Tracking</div>
+            <div class="mb-3 ui-section-title">{{ __('admin.orders.tracking.title') }}</div>
             <div class="space-y-3">
                 @if($order->status === 'new')
                     <div class="flex items-start gap-3 rounded-lg bg-sky-50 p-3">
@@ -167,8 +178,8 @@
                             </svg>
                         </div>
                         <div>
-                            <div class="text-sm font-medium text-sky-900">Order Received</div>
-                            <div class="text-xs text-sky-700">Waiting to be processed</div>
+                            <div class="text-sm font-medium text-sky-900">{{ __('admin.orders.tracking.new_title') }}</div>
+                            <div class="text-xs text-sky-700">{{ __('admin.orders.tracking.new_hint') }}</div>
                         </div>
                     </div>
                 @endif
@@ -181,8 +192,8 @@
                             </svg>
                         </div>
                         <div>
-                            <div class="text-sm font-medium text-amber-900">Preparing Order</div>
-                            <div class="text-xs text-amber-700">Items being packed for shipment</div>
+                            <div class="text-sm font-medium text-amber-900">{{ __('admin.orders.tracking.processing_title') }}</div>
+                            <div class="text-xs text-amber-700">{{ __('admin.orders.tracking.processing_hint') }}</div>
                         </div>
                     </div>
                 @endif
@@ -195,8 +206,8 @@
                             </svg>
                         </div>
                         <div>
-                            <div class="text-sm font-medium text-indigo-900">In Transit</div>
-                            <div class="text-xs text-indigo-700">Order is with delivery partner</div>
+                            <div class="text-sm font-medium text-indigo-900">{{ __('admin.orders.tracking.shipped_title') }}</div>
+                            <div class="text-xs text-indigo-700">{{ __('admin.orders.tracking.shipped_hint') }}</div>
                         </div>
                     </div>
                 @endif
@@ -209,8 +220,8 @@
                             </svg>
                         </div>
                         <div>
-                            <div class="text-sm font-medium text-emerald-900">Delivered</div>
-                            <div class="text-xs text-emerald-700">Order successfully delivered</div>
+                            <div class="text-sm font-medium text-emerald-900">{{ __('admin.orders.tracking.delivered_title') }}</div>
+                            <div class="text-xs text-emerald-700">{{ __('admin.orders.tracking.delivered_hint') }}</div>
                         </div>
                     </div>
                 @endif

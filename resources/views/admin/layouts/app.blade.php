@@ -48,6 +48,7 @@
                 ['module' => 'customers', 'route' => 'admin.audience.index', 'label' => __('admin.nav.audience'), 'match' => 'admin.audience.*', 'badge' => null],
                 ['module' => 'merchants', 'route' => 'admin.merchants.index', 'label' => __('admin.nav.merchants'), 'match' => 'admin.merchants.index', 'badge' => null, 'also' => ['admin.merchants.create', 'admin.merchants.edit', 'admin.merchants.store', 'admin.merchants.update']],
                 ['module' => 'merchants', 'route' => 'admin.merchants.inbox', 'label' => __('admin.nav.merchant_inbox'), 'match' => 'admin.merchants.inbox', 'badge' => $pendingMerchants ?: null],
+                ['module' => 'merchants', 'route' => 'admin.merchant-change-requests.index', 'label' => __('admin.nav.merchant_change_requests'), 'match' => 'admin.merchant-change-requests.*', 'badge' => null],
             ],
         ],
         [
@@ -113,10 +114,11 @@
     }
     $autoExpandGroupKey = ($activeGroupKey !== '' && ! request()->routeIs('admin.dashboard')) ? $activeGroupKey : '';
 @endphp
-<body class="min-h-screen bg-maqam-bg text-maqam-ink antialiased" style="font-family:'IBM Plex Sans Arabic', Inter, 'DM Sans', ui-sans-serif, system-ui, sans-serif">
+<body x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false" class="min-h-screen bg-maqam-bg text-maqam-ink antialiased" style="font-family:'IBM Plex Sans Arabic', Inter, 'DM Sans', ui-sans-serif, system-ui, sans-serif">
 <div class="flex min-h-screen">
     {{-- Sidebar: light, quiet, grouped (inspired by modern store panels) --}}
-    <aside class="fixed inset-y-0 {{ $isRtl ? 'right-0 border-l' : 'left-0 border-r' }} z-30 flex w-72 flex-col border-[#ECECEF] bg-maqam-sidebar">
+    <div class="admin-overlay" x-show="sidebarOpen" x-cloak @click="sidebarOpen = false" aria-hidden="true"></div>
+    <aside id="admin-sidebar" class="admin-sidebar fixed inset-y-0 {{ $isRtl ? 'right-0 border-l' : 'left-0 border-r' }} z-40 flex w-72 flex-col border-[#ECECEF] bg-maqam-sidebar" :class="{ 'is-open': sidebarOpen }">
         <div class="flex items-center gap-2.5 px-5 pb-4 pt-6">
             <span class="flex h-9 w-9 items-center justify-center rounded-full bg-maqam-gold text-sm font-bold text-maqam-navy shadow-sm">M</span>
             <span class="text-lg font-bold tracking-[0.18em] text-maqam-ink">MAQAM</span>
@@ -207,10 +209,14 @@
     </aside>
 
     {{-- Main --}}
-    <main class="min-w-0 flex-1 {{ $isRtl ? 'mr-72' : 'ml-72' }}">
+    <main class="admin-main min-w-0 flex-1">
         <header class="sticky top-0 z-20 bg-maqam-bg/90 px-6 pb-4 pt-6 backdrop-blur lg:px-10">
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <div class="min-w-0">
+                    <button type="button" class="admin-menu-btn ui-header-icon mb-3 rounded-full" @click="sidebarOpen = true"
+                            aria-controls="admin-sidebar" :aria-expanded="sidebarOpen.toString()" aria-label="{{ __('admin.nav.open_menu') }}" title="{{ __('admin.nav.open_menu') }}">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
                     @hasSection('breadcrumbs')
                         <div class="mb-1 text-xs text-maqam-muted">@yield('breadcrumbs')</div>
                     @endif
@@ -229,12 +235,14 @@
                         </label>
                     </form>
 
+                    @if($can('merchants'))
                     <a href="{{ route('admin.merchants.inbox') }}" class="ui-header-icon relative rounded-full" title="{{ __('admin.nav.merchant_inbox') }}">
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
                         @if($badgeTotal > 0)
                             <span class="absolute -top-1 {{ $isRtl ? '-left-1' : '-right-1' }} flex h-5 min-w-5 items-center justify-center rounded-full bg-maqam-gold px-1 text-[10px] font-bold text-maqam-navy">{{ $badgeTotal }}</span>
                         @endif
                     </a>
+                    @endif
 
                     <form method="POST" action="{{ route('admin.locale') }}" class="flex overflow-hidden rounded-full border border-[#E6E6EA] bg-white p-0.5 text-xs font-semibold">
                         @csrf
@@ -319,6 +327,44 @@
             }
         };
     }
+
+    // One submit per POST form: lock it once the submit really goes ahead (a confirm() that said no
+    // calls preventDefault in the inline onsubmit, which runs before this bubbling listener).
+    (function () {
+        document.addEventListener('submit', function (event) {
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement) || form.hasAttribute('data-no-lock')) return;
+            if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
+            if (form.dataset.submitting === '1') {
+                event.preventDefault();
+                return;
+            }
+            if (event.defaultPrevented) return;
+            form.dataset.submitting = '1';
+            form.setAttribute('aria-busy', 'true');
+            // Disable after the browser has read the form, so the clicked button's name/value is still sent
+            setTimeout(function () {
+                form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]').forEach(function (btn) {
+                    if (!btn.disabled) {
+                        btn.disabled = true;
+                        btn.dataset.lockedBySubmit = '1';
+                    }
+                });
+            }, 0);
+        });
+
+        // Coming back with the browser's back button restores the page from cache: unlock everything
+        window.addEventListener('pageshow', function () {
+            document.querySelectorAll('form[aria-busy="true"]').forEach(function (form) {
+                delete form.dataset.submitting;
+                form.removeAttribute('aria-busy');
+                form.querySelectorAll('[data-locked-by-submit]').forEach(function (btn) {
+                    btn.disabled = false;
+                    delete btn.dataset.lockedBySubmit;
+                });
+            });
+        });
+    })();
 
     function copyText(text) {
         navigator.clipboard.writeText(text).then(() => {

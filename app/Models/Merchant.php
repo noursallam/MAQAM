@@ -37,6 +37,12 @@ class Merchant extends Model
         return $this->hasMany(QrScan::class);
     }
 
+    /** Customers whose scans credit this merchant. */
+    public function boundCustomers(): HasMany
+    {
+        return $this->hasMany(User::class, 'bound_merchant_id');
+    }
+
     /**
      * What the code has earned, shared by the app and the dashboard.
      *

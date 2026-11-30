@@ -29,7 +29,7 @@ class RankController extends Controller
 
         Rank::create($data);
 
-        return redirect()->route('admin.ranks.index')->with('success', 'Rank created.');
+        return redirect()->route('admin.ranks.index')->with('success', __('admin.success'));
     }
 
     public function edit(Rank $rank): View
@@ -47,14 +47,19 @@ class RankController extends Controller
 
         $rank->update($data);
 
-        return redirect()->route('admin.ranks.index')->with('success', 'Rank updated.');
+        return redirect()->route('admin.ranks.index')->with('success', __('admin.success'));
     }
 
     public function destroy(Rank $rank): RedirectResponse
     {
+        // Spins are deleted with their rank, and customers would be left without one
+        if (\App\Models\Customer::where('rank_id', $rank->id)->exists() || \App\Models\WheelSpin::where('rank_id', $rank->id)->exists()) {
+            return back()->with('error', __('admin.delete_blocked.rank'));
+        }
+
         $rank->delete();
 
-        return redirect()->route('admin.ranks.index')->with('success', 'Rank deleted.');
+        return redirect()->route('admin.ranks.index')->with('success', __('admin.success'));
     }
 
     protected function storeBadge(Request $request, ?Rank $rank): ?string

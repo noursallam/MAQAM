@@ -45,7 +45,7 @@ class CategoryController extends Controller
 
         $category = Category::create($data);
 
-        return redirect()->route('admin.categories.index')->with('success', 'اتحفظ القسم — تقدّر تضيف منتجات دلوقتي');
+        return redirect()->route('admin.categories.index')->with('success', __('admin.success'));
     }
 
     public function edit(Category $category): View
@@ -89,6 +89,11 @@ class CategoryController extends Controller
 
     public function destroy(Category $category): RedirectResponse
     {
+        // Deleting a category deletes its products (and their lines in past orders): hide it instead
+        if ($category->products()->exists()) {
+            return back()->with('error', __('admin.delete_blocked.category'));
+        }
+
         // Delete image
         if ($category->image_path) {
             $this->mediaService->delete($category->image_path);

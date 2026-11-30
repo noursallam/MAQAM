@@ -17,9 +17,9 @@
                 <span class="ui-badge {{ $coupon->is_active ? 'ui-badge-ok' : 'ui-badge-muted' }}">{{ $coupon->is_active ? __('admin.active') : __('admin.inactive') }}</span>
             </div>
             <div class="mt-3 text-sm space-y-1">
-                <div>{{ __('admin.coupons.value') }}: <strong>{{ $coupon->type === 'percentage' ? $coupon->value.'%' : number_format($coupon->value,2).' ج.م' }}</strong></div>
+                <div>{{ __('admin.coupons.value') }}: <strong>{{ $coupon->type === 'percentage' ? $coupon->value.'%' : number_format($coupon->value,2).' '.__('admin.currency') }}</strong></div>
                 <div class="ui-muted">{{ __('admin.coupons.assignment') }}: {{ __('admin.coupons.assignment_'.$coupon->assignment) }}</div>
-                <div class="ui-muted">{{ __('admin.coupons.valid') }}: {{ $coupon->valid_from?->format('Y-m-d') }} → {{ $coupon->valid_to?->format('Y-m-d') }}</div>
+                <div class="ui-muted">{{ __('admin.coupons.valid') }}: {{ $coupon->valid_from?->format('Y-m-d') }} {{ app()->getLocale() === 'ar' ? '←' : '→' }} {{ $coupon->valid_to?->format('Y-m-d') }}</div>
                 <div class="ui-muted">{{ __('admin.coupons.usage') }}: {{ $coupon->used_count }}{{ $coupon->usage_limit ? '/'.$coupon->usage_limit : '' }}</div>
                 <div class="ui-muted">{{ __('admin.coupons.grants') }}: {{ $coupon->available_rewards_count }}/{{ $coupon->rewards_count }}</div>
             </div>

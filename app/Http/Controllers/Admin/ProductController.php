@@ -30,7 +30,8 @@ class ProductController extends Controller
     public function index(Request $request): View
     {
         $products = Product::with(['category', 'thumbnail', 'images'])
-            ->when($request->q, fn ($q, $term) => $q->where('name_en', 'like', "%{$term}%")->orWhere('name_ar', 'like', "%{$term}%")->orWhere('sku', 'like', "%{$term}%"))
+            // Grouped, so a search keeps the low-stock filter
+            ->when($request->q, fn ($q, $term) => $q->where(fn ($w) => $w->where('name_en', 'like', "%{$term}%")->orWhere('name_ar', 'like', "%{$term}%")->orWhere('sku', 'like', "%{$term}%")))
             ->when($request->low_stock, fn ($q) => $q->where('stock_quantity', '<', 50))
             ->latest()
             ->paginate(15)
@@ -285,6 +286,11 @@ class ProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
+        // Deleting a sold product would delete its lines from past orders: hide it instead
+        if (\App\Models\OrderItem::where('product_id', $product->id)->exists()) {
+            return back()->with('error', __('admin.delete_blocked.product'));
+        }
+
         // Delete main image
         if ($product->image_path) {
             $this->mediaService->delete($product->image_path);
@@ -351,7 +357,6 @@ class ProductController extends Controller
     protected function syncColorsAndOptions(Product $product, Request $request): void
     {
         $product->colors()->delete();
-        $product->options()->delete();
 
         $colorSort = 0;
         foreach ($request->input('colors', []) as $row) {
@@ -372,7 +377,12 @@ class ProductController extends Controller
             ]);
         }
 
+        // Options are updated in place, matched by name and value: recreating them would cut the
+        // link from carts holding them, and checkout would then charge the base price
+        $existing = $product->options()->get()->keyBy(fn ($option) => $option->name."\0".$option->value);
+        $kept = [];
         $optionSort = 0;
+
         foreach ($request->input('options', []) as $row) {
             $name = trim((string) ($row['name'] ?? ''));
             $value = trim((string) ($row['value'] ?? ''));
@@ -384,13 +394,19 @@ class ProductController extends Controller
                 ? (float) $row['price']
                 : null;
 
-            $product->options()->create([
-                'name' => $name,
-                'value' => $value,
-                'price' => $price,
-                'sort_order' => $optionSort++,
-            ]);
+            $attributes = ['name' => $name, 'value' => $value, 'price' => $price, 'sort_order' => $optionSort++];
+            $option = $existing->get($name."\0".$value);
+
+            if ($option && ! in_array($option->id, $kept, true)) {
+                $option->update($attributes);
+            } else {
+                $option = $product->options()->create($attributes);
+            }
+
+            $kept[] = $option->id;
         }
+
+        $product->options()->whereNotIn('id', $kept)->delete();
     }
 
     public function export()

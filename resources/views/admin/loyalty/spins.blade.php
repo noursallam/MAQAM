@@ -2,6 +2,7 @@
 @section('title', __('admin.wheel.title'))
 @section('subtitle', __('admin.wheel.subtitle'))
 @section('content')
+@php $isAr = app()->getLocale() === 'ar'; $loc = fn ($ar, $en) => $isAr ? ($ar ?: $en) : ($en ?: $ar); @endphp
 @php
     $typeLabels = [
         'points' => __('admin.wheel.type_points'),
@@ -34,7 +35,7 @@
         <p class="ui-muted mb-3">{{ __('admin.wheel.layer1_hint') }}</p>
         @foreach($ranks as $rank)
             <div class="mb-2 flex justify-between text-sm">
-                <span>{{ $rank->name_ar }}</span>
+                <span>{{ $loc($rank->name_ar, $rank->name_en) }}</span>
                 <span class="font-semibold">{{ round($rank->wheel_win_probability * 100) }}% · {{ $rank->wheel_cost_points }} pts</span>
             </div>
         @endforeach
@@ -46,10 +47,10 @@
 @php
     $activePrizes = $prizes->where('is_active', true)->values();
     $wheelColors = ['#C5A059', '#161b29', '#dcb479', '#2a3144', '#a98e48', '#0B0F19', '#F1F1F3', '#5F6368'];
-    $wheelSegments = $activePrizes->map(function ($p, $i) use ($wheelColors) {
+    $wheelSegments = $activePrizes->map(function ($p, $i) use ($wheelColors, $loc) {
         return [
             'id' => $p->id,
-            'label' => $p->label_ar,
+            'label' => $loc($p->label_ar, $p->label_en),
             'weight' => 1, // equal slices on chart — real odds stay server-side
             'color' => $wheelColors[$i % count($wheelColors)],
             'text' => in_array($i % count($wheelColors), [1, 5, 7], true) ? '#fff' : '#0B0F19',
@@ -90,9 +91,9 @@
                         data-name="{{ $customer->user?->full_name ?? '#'.$customer->id }}"
                     >
                         {{ $customer->user?->full_name ?? '#'.$customer->id }}
-                        · {{ $customer->rank?->name_ar ?? '—' }}
-                        · {{ number_format($customer->points_balance) }} pts
-                        · تكلفة {{ $customer->rank?->wheel_cost_points ?? 50 }}
+                        · {{ $customer->rank ? $loc($customer->rank->name_ar, $customer->rank->name_en) : '—' }}
+                        · {{ number_format($customer->points_balance) }} {{ __('admin.wheel.pts') }}
+                        · {{ __('admin.wheel.cost_short', ['cost' => $customer->rank?->wheel_cost_points ?? 50]) }}
                     </option>
                 @endforeach
             </select>
@@ -138,6 +139,8 @@
         loss: @json(__('admin.wheel.is_loss')),
         prize: @json(__('admin.wheel.prize')),
         balance: @json(__('admin.loyalty.balance_after')),
+        pts: @json(__('admin.wheel.pts')),
+        cost: @json(__('admin.wheel.cost_short')),
     };
 
     const modal = document.getElementById('wheelModal');
@@ -296,7 +299,7 @@
                 opt.dataset.balance = data.balance;
                 const name = opt.dataset.name;
                 const cost = opt.dataset.cost;
-                opt.textContent = `${name} · ${data.rank || '—'} · ${Number(data.balance).toLocaleString()} pts · تكلفة ${cost}`;
+                opt.textContent = `${name} · ${data.rank || '—'} · ${Number(data.balance).toLocaleString()} ${i18n.pts} · ${i18n.cost.replace(':cost', cost)}`;
                 customerLabel.textContent = `${name} · ${data.balance} pts · −${cost}`;
             }
 
@@ -375,7 +378,7 @@
                 <select name="coupon_id" class="ui-select">
                     <option value="">—</option>
                     @foreach($coupons as $coupon)
-                        <option value="{{ $coupon->id }}" @selected(old('coupon_id') == $coupon->id)>{{ $coupon->code }} ({{ $coupon->type }} {{ $coupon->value }})</option>
+                        <option value="{{ $coupon->id }}" @selected(old('coupon_id') == $coupon->id)>{{ $coupon->code }} ({{ $coupon->type === 'percentage' ? $coupon->value.'%' : $coupon->value.' '.__('admin.currency') }})</option>
                     @endforeach
                 </select>
             </div>
@@ -385,7 +388,7 @@
                 <select name="product_id" class="ui-select">
                     <option value="">—</option>
                     @foreach($products as $product)
-                        <option value="{{ $product->id }}" @selected(old('product_id') == $product->id)>{{ $product->name_ar }} · {{ $product->sku }}</option>
+                        <option value="{{ $product->id }}" @selected(old('product_id') == $product->id)>{{ $loc($product->name_ar, $product->name_en) }} · {{ $product->sku }}</option>
                     @endforeach
                 </select>
             </div>
@@ -395,12 +398,12 @@
                     <label class="mb-1 block text-sm font-medium">{{ __('admin.wheel.discount_type') }}</label>
                     <select name="discount_type" class="ui-select">
                         <option value="percentage">%</option>
-                        <option value="fixed">ج.م</option>
+                        <option value="fixed">{{ __('admin.currency') }}</option>
                     </select>
                 </div>
                 <div>
                     <label class="mb-1 block text-sm font-medium">{{ __('admin.wheel.discount_value') }}</label>
-                    <input type="number" step="0.01" name="discount_value" value="{{ old('discount_value', 10) }}" class="ui-input">
+                    <input type="number" step="0.01" min="0" name="discount_value" value="{{ old('discount_value', 10) }}" class="ui-input">
                 </div>
             </div>
 
@@ -409,8 +412,9 @@
                 <input type="number" name="stock_limit" min="1" value="{{ old('stock_limit') }}" class="ui-input" placeholder="{{ __('admin.wheel.stock_unlimited') }}">
             </div>
 
+            <input type="hidden" name="is_active" value="0">
             <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="is_active" value="1" checked>
+                <input type="checkbox" name="is_active" value="1" @checked(old('is_active', true))>
                 {{ __('admin.active') }}
             </label>
 
@@ -450,16 +454,16 @@
                 @forelse($prizes as $prize)
                     @php
                         $detail = match($prize->type) {
-                            'points' => $prize->points_amount.' pts',
+                            'points' => $prize->points_amount.' '.__('admin.wheel.pts'),
                             'coupon' => $prize->coupon?->code ?? '—',
-                            'product' => $prize->product?->name_ar ?? '—',
-                            'discount' => ($prize->discount_type === 'percentage' ? $prize->discount_value.'%' : number_format($prize->discount_value, 0).' ج.م'),
+                            'product' => $prize->product ? $loc($prize->product->name_ar, $prize->product->name_en) : '—',
+                            'discount' => ($prize->discount_type === 'percentage' ? $prize->discount_value.'%' : number_format($prize->discount_value, 0).' '.__('admin.currency')),
                             default => '—',
                         };
                     @endphp
                     <tr>
                         <td>
-                            <div class="font-medium">{{ $prize->label_ar }}</div>
+                            <div class="font-medium">{{ $loc($prize->label_ar, $prize->label_en) }}</div>
                             <div class="ui-muted">{{ $detail }}</div>
                         </td>
                         <td><span class="ui-badge ui-badge-gold">{{ $typeLabels[$prize->type] ?? $prize->type }}</span></td>
@@ -504,14 +508,14 @@
             <th>{{ __('admin.status') }}</th>
             <th>{{ __('admin.wheel.prize') }}</th>
             <th>{{ __('admin.rewards.code') }}</th>
-            <th>وقت</th>
+            <th>{{ __('admin.wheel.time') }}</th>
         </tr>
         </thead>
         <tbody>
         @forelse($spins as $spin)
             <tr>
                 <td>{{ $spin->customer?->user?->full_name }}</td>
-                <td>{{ $spin->rank?->name_ar }}</td>
+                <td>{{ $spin->rank ? $loc($spin->rank->name_ar, $spin->rank->name_en) : '—' }}</td>
                 <td>
                     <span class="ui-badge {{ $spin->is_win ? 'ui-badge-ok' : 'ui-badge-muted' }}">
                         {{ $spin->is_win ? __('admin.wheel.is_win') : __('admin.wheel.is_loss') }}
@@ -519,7 +523,7 @@
                 </td>
                 <td>
                     @if($spin->is_win && $spin->prize)
-                        {{ $spin->prize->label_ar }}
+                        {{ $loc($spin->prize->label_ar, $spin->prize->label_en) }}
                         <span class="ui-muted">({{ $spin->prize_type }})</span>
                     @else
                         {{ $spin->prize_type }} {{ $spin->prize_value }}

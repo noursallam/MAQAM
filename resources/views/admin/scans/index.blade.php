@@ -61,7 +61,7 @@
                 @if($scan->qrCode?->categoryPrize)
                     <span class="inline-flex items-center gap-1">
                         <span class="h-2.5 w-2.5 rounded-full" style="background:{{ $scan->qrCode->categoryPrize->background_color }}"></span>
-                        {{ $scan->qrCode->categoryPrize->name_ar }}
+                        {{ (app()->getLocale() === 'ar' ? ($scan->qrCode->categoryPrize->name_ar ?: $scan->qrCode->categoryPrize->name_en) : ($scan->qrCode->categoryPrize->name_en ?: $scan->qrCode->categoryPrize->name_ar)) }}
                     </span>
                 @endif
             </div>

@@ -80,12 +80,12 @@
                 <td><code dir="ltr">{{ $reward->code ?? '—' }}</code></td>
                 <td class="text-sm">
                     @if($reward->type === 'product')
-                        {{ $reward->product?->name_ar ?: $reward->product?->name_en ?: ('#'.$reward->product_id) }}
+                        {{ (app()->getLocale() === 'ar' ? ($reward->product?->name_ar ?: $reward->product?->name_en) : ($reward->product?->name_en ?: $reward->product?->name_ar)) ?: ('#'.$reward->product_id) }}
                     @elseif($reward->amount_type === 'percentage')
                         {{ $reward->amount_value }}%
                         @if($reward->coupon)<span class="ui-muted">({{ $reward->coupon->code }})</span>@endif
                     @elseif($reward->amount_value !== null)
-                        {{ number_format((float) $reward->amount_value, 2) }} ج.م
+                        {{ number_format((float) $reward->amount_value, 2) }} {{ __('admin.currency') }}
                         @if($reward->coupon)<span class="ui-muted">({{ $reward->coupon->code }})</span>@endif
                     @else
                         —

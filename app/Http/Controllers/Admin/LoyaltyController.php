@@ -36,7 +36,8 @@ class LoyaltyController extends Controller
     {
         $spins = WheelSpin::with(['customer.user', 'rank', 'prize', 'reward'])
             ->latest('spun_at')
-            ->paginate(25);
+            ->paginate(25)
+            ->withQueryString();
 
         $total = WheelSpin::count();
         $wins = WheelSpin::where('is_win', true)->count();
@@ -149,6 +150,7 @@ class LoyaltyController extends Controller
     {
         $data = $this->validatePrize($request);
         unset($data['awarded_count']);
+        $data['sort_order'] ??= $prize->sort_order;
 
         $prize->update($data);
 
@@ -215,7 +217,7 @@ class LoyaltyController extends Controller
             'discount_type' => $type === 'discount' ? $data['discount_type'] : null,
             'discount_value' => $type === 'discount' ? $data['discount_value'] : null,
             'stock_limit' => isset($data['stock_limit']) ? (int) $data['stock_limit'] : null,
-            'sort_order' => isset($data['sort_order']) ? (int) $data['sort_order'] : 0,
+            'sort_order' => isset($data['sort_order']) ? (int) $data['sort_order'] : null,
             'is_active' => $request->boolean('is_active'),
         ];
     }

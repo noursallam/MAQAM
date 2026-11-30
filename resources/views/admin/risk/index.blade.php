@@ -44,7 +44,7 @@
                     <span class="ui-badge {{ $sev[$inc['severity']] }}">{{ __('admin.risk.'.$inc['severity']) }}</span>
                 </div>
                 <div class="mt-2 ui-muted">
-                    {{ $inc['distance_km'] }} كم خلال {{ $inc['minutes'] }} د · ≈ {{ $inc['speed'] }} كم/س
+                    {{ __('admin.risk.alert_geo', ['km' => $inc['distance_km'], 'min' => $inc['minutes'], 'speed' => $inc['speed']]) }}
                 </div>
                 @if($inc['customer']?->user)
                     <form method="POST" action="{{ route('admin.risk.freeze', $inc['customer']->user) }}" class="mt-3 flex gap-2" onsubmit="return confirm(@json(__('admin.confirm')))">

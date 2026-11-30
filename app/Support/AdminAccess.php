@@ -127,6 +127,8 @@ class AdminAccess
         $map = [
             'admin.orders.' => 'orders',
             'admin.merchants.' => 'merchants',
+            // Approving a change rebinds customers to merchants
+            'admin.merchant-change-requests.' => 'merchants',
             'admin.customers.' => 'customers',
             'admin.audience.' => 'customers',
             'admin.qr-codes.' => 'qr',

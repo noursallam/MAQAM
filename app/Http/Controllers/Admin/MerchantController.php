@@ -40,12 +40,12 @@ class MerchantController extends Controller
         $pending = Merchant::with('user')
             ->where('is_approved', false)
             ->latest()
-            ->paginate(12, ['*'], 'pending_page');
+            ->paginate(12, ['*'], 'pending_page')->withQueryString();
 
         $approved = Merchant::with(['user', 'approvedBy'])
             ->where('is_approved', true)
             ->latest('approved_at')
-            ->paginate(12, ['*'], 'approved_page');
+            ->paginate(12, ['*'], 'approved_page')->withQueryString();
 
         $selected = null;
         if ($request->filled('review')) {
@@ -130,7 +130,7 @@ class MerchantController extends Controller
             'stats' => $merchant->stats(),
             'months' => $months,
             'topCustomers' => $topCustomers,
-            'scans' => $merchant->qrScans()->with(['customer.user', 'qrCode.categoryPrize'])->latest('scanned_at')->paginate(20),
+            'scans' => $merchant->qrScans()->with(['customer.user', 'qrCode.categoryPrize'])->latest('scanned_at')->paginate(20)->withQueryString(),
         ]);
     }
 
@@ -229,6 +229,18 @@ class MerchantController extends Controller
 
     public function destroy(Merchant $merchant): RedirectResponse
     {
+        // The merchant's login is also a customer account: deleting it takes their orders and points
+        // and the scans credited to the shop, and bound customers would lose their merchant
+        $customerId = $merchant->user?->customer?->id;
+        $hasHistory = \App\Models\QrScan::where('merchant_id', $merchant->id)->exists()
+            || \App\Models\User::where('bound_merchant_id', $merchant->id)->exists()
+            || \App\Models\Order::where('user_id', $merchant->user_id)->exists()
+            || ($customerId && \App\Models\PointsTransaction::where('customer_id', $customerId)->exists());
+
+        if ($hasHistory) {
+            return back()->with('error', __('admin.delete_blocked.merchant'));
+        }
+
         $merchant->user->delete();
 
         return redirect()->route('admin.merchants.index')->with('success', __('admin.success'));

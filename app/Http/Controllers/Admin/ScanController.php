@@ -21,10 +21,11 @@ class ScanController extends Controller
             ->when($request->sync_status, fn ($q, $s) => $q->where('sync_status', $s))
             ->when($request->filled('is_offline'), fn ($q) => $q->where('is_offline', $request->boolean('is_offline')))
             ->when($request->merchant_id, fn ($q, $id) => $q->where('merchant_id', $id))
-            ->when($request->q, function ($q, $term) {
-                $q->whereHas('qrCode', fn ($c) => $c->where('serial_code', 'like', "%{$term}%"))
+            // Grouped, so the search narrows the other filters instead of escaping them
+            ->when($request->q, fn ($q, $term) => $q->where(function ($w) use ($term) {
+                $w->whereHas('qrCode', fn ($c) => $c->where('serial_code', 'like', "%{$term}%"))
                     ->orWhereHas('customer.user', fn ($u) => $u->where('full_name', 'like', "%{$term}%"));
-            })
+            }))
             ->when($request->from, fn ($q, $from) => $q->whereDate('scanned_at', '>=', $from))
             ->when($request->to, fn ($q, $to) => $q->whereDate('scanned_at', '<=', $to))
             ->latest('scanned_at')

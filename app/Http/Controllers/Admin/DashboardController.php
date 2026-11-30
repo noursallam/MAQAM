@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\AdminAccess;
 use App\Support\Phone;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
@@ -168,14 +169,18 @@ class DashboardController extends Controller
     public function search(Request $request): View
     {
         $q = trim((string) $request->get('q', ''));
+        $user = $request->user();
+
+        // Search is open to every role, so each section only shows what the role may open
+        $may = fn (string $module) => $q !== '' && AdminAccess::can($user, $module);
 
         return view('admin.search', [
             'q' => $q,
-            'orders' => $q ? Order::where('order_number', 'like', "%{$q}%")->take(10)->get() : collect(),
-            'customers' => $q ? Customer::with('user')->whereHas('user', fn ($u) => $u->where('full_name', 'like', "%{$q}%")->orWhere('phone_number', 'like', "%{$q}%")->orWhere('phone_number', Phone::normalizeOrKeep($q)))->take(10)->get() : collect(),
-            'merchants' => $q ? Merchant::where('business_name', 'like', "%{$q}%")->orWhere('merchant_code', 'like', "%{$q}%")->take(10)->get() : collect(),
-            'codes' => $q ? QrCode::where('serial_code', 'like', "%{$q}%")->orWhere('batch_id', 'like', "%{$q}%")->take(10)->get() : collect(),
-            'products' => $q ? Product::where('name_ar', 'like', "%{$q}%")->orWhere('name_en', 'like', "%{$q}%")->orWhere('sku', 'like', "%{$q}%")->take(10)->get() : collect(),
+            'orders' => $may('orders') ? Order::where('order_number', 'like', "%{$q}%")->take(10)->get() : collect(),
+            'customers' => $may('customers') ? Customer::with('user')->whereHas('user', fn ($u) => $u->where('full_name', 'like', "%{$q}%")->orWhere('phone_number', 'like', "%{$q}%")->orWhere('phone_number', Phone::normalizeOrKeep($q)))->take(10)->get() : collect(),
+            'merchants' => $may('merchants') ? Merchant::where('business_name', 'like', "%{$q}%")->orWhere('merchant_code', 'like', "%{$q}%")->take(10)->get() : collect(),
+            'codes' => $may('qr') ? QrCode::where('serial_code', 'like', "%{$q}%")->orWhere('batch_id', 'like', "%{$q}%")->take(10)->get() : collect(),
+            'products' => $may('commerce') ? Product::where('name_ar', 'like', "%{$q}%")->orWhere('name_en', 'like', "%{$q}%")->orWhere('sku', 'like', "%{$q}%")->take(10)->get() : collect(),
         ]);
     }
 }

@@ -114,7 +114,7 @@ class CustomerController extends Controller
 
         return view('admin.customers.form', [
             'customer' => $customer,
-            'ranks' => Rank::where('is_active', true)->orderBy('min_points')->get(),
+            'ranks' => Rank::where('is_active', true)->orWhere('id', $customer->rank_id)->orderBy('min_points')->get(),
         ]);
     }
 
@@ -128,7 +128,6 @@ class CustomerController extends Controller
             'email' => ['nullable', 'email', 'unique:users,email,'.$customer->user_id],
             'password' => ['nullable', 'string', 'min:8'],
             'rank_id' => ['nullable', 'exists:ranks,id'],
-            'points_balance' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
@@ -140,10 +139,8 @@ class CustomerController extends Controller
             ...($data['password'] ?? null ? ['password' => $data['password']] : []),
         ]);
 
-        $customer->update([
-            'rank_id' => $data['rank_id'] ?? $customer->rank_id,
-            'points_balance' => $data['points_balance'] ?? $customer->points_balance,
-        ]);
+        // Points change only through "adjust points", which keeps the ledger
+        $customer->update(['rank_id' => $data['rank_id'] ?? $customer->rank_id]);
 
         return redirect()->route('admin.customers.show', $customer)->with('success', __('admin.success'));
     }
@@ -151,19 +148,25 @@ class CustomerController extends Controller
     public function adjustPoints(Request $request, Customer $customer): RedirectResponse
     {
         $data = $request->validate([
-            'amount' => ['required', 'integer'],
+            'amount' => ['required', 'integer', 'not_in:0', 'min:-'.$customer->points_balance],
             'reason' => ['required', 'string', 'max:500'],
         ]);
 
         DB::transaction(function () use ($customer, $data, $request) {
-            $newBalance = max(0, $customer->points_balance + $data['amount']);
+            // Re-read under a lock: a scan landing meanwhile must not be overwritten
+            $customer = Customer::whereKey($customer->id)->lockForUpdate()->first();
+
+            // Never below zero; the ledger records what was actually applied
+            $applied = max($data['amount'], -$customer->points_balance);
+            $newBalance = $customer->points_balance + $applied;
+
             $customer->update([
                 'points_balance' => $newBalance,
-                'total_points_earned' => $data['amount'] > 0
-                    ? $customer->total_points_earned + $data['amount']
+                'total_points_earned' => $applied > 0
+                    ? $customer->total_points_earned + $applied
                     : $customer->total_points_earned,
-                'total_points_spent' => $data['amount'] < 0
-                    ? $customer->total_points_spent + abs($data['amount'])
+                'total_points_spent' => $applied < 0
+                    ? $customer->total_points_spent + abs($applied)
                     : $customer->total_points_spent,
             ]);
             app(RankService::class)->promoteIfEarned($customer);
@@ -171,7 +174,7 @@ class CustomerController extends Controller
             PointsTransaction::create([
                 'customer_id' => $customer->id,
                 'type' => 'adjust',
-                'amount' => $data['amount'],
+                'amount' => $applied,
                 'description' => $data['reason'],
                 'balance_after' => $newBalance,
                 'admin_id' => $request->user()->admin?->id,
@@ -198,6 +201,15 @@ class CustomerController extends Controller
 
     public function destroy(Customer $customer): RedirectResponse
     {
+        // Deleting the account deletes its orders, payments, scans and points history: freeze it instead
+        $hasHistory = \App\Models\Order::where('user_id', $customer->user_id)->exists()
+            || \App\Models\PointsTransaction::where('customer_id', $customer->id)->exists()
+            || \App\Models\QrScan::where('customer_id', $customer->id)->exists();
+
+        if ($hasHistory) {
+            return back()->with('error', __('admin.delete_blocked.customer'));
+        }
+
         $customer->user->delete();
 
         return redirect()->route('admin.customers.index')->with('success', __('admin.success'));
@@ -206,7 +218,12 @@ class CustomerController extends Controller
     public function export(Request $request)
     {
         return Excel::download(
-            new UsersExport($request->governorate, $request->merchant_id ? (int) $request->merchant_id : null),
+            new UsersExport(
+                $request->governorate,
+                $request->merchant_id ? (int) $request->merchant_id : null,
+                $request->q,
+                $request->frozen === '1',
+            ),
             'users-'.now()->format('Y-m-d').'.xlsx',
         );
     }

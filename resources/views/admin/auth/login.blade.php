@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ __('admin.login') }} — MAQAM</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:ital,opsz,wght@0,14..32,300..700;1,14..32,300..700&display=swap" rel="stylesheet">
@@ -24,11 +25,11 @@
             @csrf
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ __('admin.email') }}</label>
-                <input type="email" name="email" value="{{ old('email') }}" required class="ui-input" dir="ltr">
+                <input type="email" name="email" value="{{ old('email') }}" required class="ui-input" dir="ltr" autocomplete="username">
             </div>
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ __('admin.password') }}</label>
-                <input type="password" name="password" required class="ui-input" dir="ltr">
+                <input type="password" name="password" required class="ui-input" dir="ltr" autocomplete="current-password">
             </div>
             <label class="ui-muted flex items-center gap-2">
                 <input type="checkbox" name="remember">

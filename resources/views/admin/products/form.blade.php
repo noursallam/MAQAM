@@ -78,11 +78,13 @@
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ __('admin.commerce.name_ar') }}</label>
-                <input name="name_ar" value="{{ old('name_ar', $product->name_ar) }}" required class="ui-input" dir="rtl">
+                <input name="name_ar" value="{{ old('name_ar', $product->name_ar) }}" required class="ui-input" dir="rtl" @error('name_ar') aria-invalid="true" @enderror>
+                @include('admin.components.field-error', ['field' => 'name_ar'])
             </div>
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ __('admin.commerce.name_en') }}</label>
-                <input name="name_en" id="nameEnInput" value="{{ old('name_en', $product->name_en) }}" required class="ui-input" dir="ltr">
+                <input name="name_en" id="nameEnInput" value="{{ old('name_en', $product->name_en) }}" required class="ui-input" dir="ltr" @error('name_en') aria-invalid="true" @enderror>
+                @include('admin.components.field-error', ['field' => 'name_en'])
             </div>
         </div>
 
@@ -91,12 +93,13 @@
                 <label class="block text-sm font-medium">{{ __('admin.commerce.category') }}</label>
                 <a href="{{ route('admin.categories.create') }}" class="text-xs font-semibold text-maqam-gold-dark hover:underline">+ {{ __('admin.commerce.add_category') }}</a>
             </div>
-            <select name="category_id" required class="ui-select" @disabled($categories->isEmpty())>
+            <select name="category_id" required class="ui-select" @disabled($categories->isEmpty()) @error('category_id') aria-invalid="true" @enderror>
                 <option value="">{{ __('admin.commerce.choose_category') }}</option>
                 @foreach($categories as $cat)
-                    <option value="{{ $cat->id }}" @selected(old('category_id', $product->category_id)==$cat->id)>{{ $cat->name_ar }}</option>
+                    <option value="{{ $cat->id }}" @selected(old('category_id', $product->category_id)==$cat->id)>{{ app()->getLocale() === 'ar' ? $cat->name_ar : ($cat->name_en ?: $cat->name_ar) }}</option>
                 @endforeach
             </select>
+            @include('admin.components.field-error', ['field' => 'category_id'])
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -112,15 +115,18 @@
 
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
-                <label class="mb-1 block text-sm font-medium">{{ __('admin.commerce.price') }} (ج.م)</label>
-                <input type="number" step="0.01" name="price" value="{{ old('price', $product->price) }}" required class="ui-input">
+                <label class="mb-1 block text-sm font-medium">{{ __('admin.commerce.price') }} ({{ __('admin.currency') }})</label>
+                <input type="number" step="0.01" min="0" name="price" value="{{ old('price', $product->price) }}" required class="ui-input" @error('price') aria-invalid="true" @enderror>
+                @include('admin.components.field-error', ['field' => 'price'])
             </div>
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ __('admin.commerce.stock') }}</label>
-                <input type="number" name="stock_quantity" value="{{ old('stock_quantity', $product->stock_quantity ?? 0) }}" required class="ui-input">
+                <input type="number" min="0" step="1" name="stock_quantity" value="{{ old('stock_quantity', $product->stock_quantity ?? 0) }}" required class="ui-input" @error('stock_quantity') aria-invalid="true" @enderror>
+                @include('admin.components.field-error', ['field' => 'stock_quantity'])
             </div>
         </div>
 
+        <input type="hidden" name="is_active" value="0">
         <label class="flex items-center gap-2 text-sm">
             <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $product->is_active ?? true))>
             {{ __('admin.commerce.visible_in_store') }}
@@ -152,7 +158,8 @@
                 <button type="button" id="skuGenerateBtn" class="ui-btn ui-btn-ghost text-xs">{{ __('admin.commerce.sku_generate') }}</button>
             </div>
             <input id="skuInput" name="sku" value="{{ old('sku', $product->sku) }}" class="ui-input font-mono" dir="ltr"
-                   placeholder="MQM-SW-1G1W24-WHT" maxlength="100">
+                   placeholder="MQM-SW-1G1W24-WHT" maxlength="100" @error('sku') aria-invalid="true" @enderror>
+            @include('admin.components.field-error', ['field' => 'sku'])
             <p class="ui-muted mt-1 text-xs">{{ __('admin.commerce.sku_hint') }}</p>
         </div>
 
@@ -174,7 +181,7 @@
             </div>
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ __('admin.commerce.system_code') }}</label>
-                <input type="number" name="system_code" value="{{ old('system_code', $product->system_code) }}" class="ui-input" dir="ltr" placeholder="5001">
+                <input type="number" min="0" name="system_code" value="{{ old('system_code', $product->system_code) }}" class="ui-input" dir="ltr" placeholder="5001">
             </div>
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ __('admin.commerce.catalog_code') }}</label>
@@ -218,22 +225,22 @@
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h3 class="text-sm font-semibold">{{ __('admin.commerce.options') }}</h3>
-                    <p class="ui-muted text-xs">حدد مواصفات وخيارات المنتج وسعر كل مواصفة (مثال: مقاس 16 بسعر 35 ج.م، ومقاس 24 بسعر 50 ج.م). سيُعرض في المتجر تلقائياً «يبدأ من [أرخص سعر]».</p>
+                    <p class="ui-muted text-xs">{{ __('admin.commerce.options_price_hint') }}</p>
                 </div>
                 <button type="button" class="ui-btn ui-btn-ghost text-xs" @click="add({name:'', value:'', price:''})">+ {{ __('admin.commerce.add_option') }}</button>
             </div>
             <div class="space-y-2">
                 <div class="hidden grid-cols-[1fr_1fr_130px_auto] gap-2 px-1 text-xs font-semibold text-maqam-muted sm:grid">
-                    <div>{{ __('admin.commerce.option_key') }} (مثال: المقاس / السعة)</div>
-                    <div>{{ __('admin.commerce.option_value') }} (مثال: 24 مللي)</div>
-                    <div>السعر (ج.م)</div>
+                    <div>{{ __('admin.commerce.option_key') }} ({{ __('admin.commerce.option_key_example') }})</div>
+                    <div>{{ __('admin.commerce.option_value') }} ({{ __('admin.commerce.option_value_example') }})</div>
+                    <div>{{ __('admin.commerce.price') }} ({{ __('admin.currency') }})</div>
                     <div></div>
                 </div>
                 <template x-for="(row, index) in rows" :key="index">
                     <div class="grid grid-cols-1 items-center gap-2 sm:grid-cols-[1fr_1fr_130px_auto]">
                         <input type="text" :name="`options[${index}][name]`" x-model="row.name" class="ui-input" placeholder="{{ __('admin.commerce.option_key') }}" dir="rtl">
                         <input type="text" :name="`options[${index}][value]`" x-model="row.value" class="ui-input" placeholder="{{ __('admin.commerce.option_value') }}" dir="rtl">
-                        <input type="number" step="0.01" min="0" :name="`options[${index}][price]`" x-model="row.price" class="ui-input font-mono" placeholder="السعر ج.م" dir="ltr">
+                        <input type="number" step="0.01" min="0" :name="`options[${index}][price]`" x-model="row.price" class="ui-input font-mono" placeholder="{{ __('admin.commerce.price') }}" dir="ltr">
                         <button type="button" class="ui-btn ui-btn-ghost text-xs text-red-700" @click="remove(index)">{{ __('admin.delete') }}</button>
                     </div>
                 </template>
@@ -255,10 +262,11 @@
 
         <div>
             <label class="mb-1 block text-sm font-medium">{{ __('admin.commerce.thumbnail') }}</label>
-            <input type="file" name="image" accept="image/*" class="ui-input">
+            <input type="file" name="image" accept="image/*" class="ui-input" @error('image') aria-invalid="true" @enderror>
+            @include('admin.components.field-error', ['field' => 'image'])
             @if($product->image_path)
                 <div class="mt-2 flex items-center gap-3">
-                    <img src="{{ $product->image_url }}" alt="{{ $product->name_ar }}" class="h-20 w-20 rounded-lg border border-[#E6E6EA] object-cover">
+                    <img src="{{ $product->image_url }}" alt="{{ (app()->getLocale() === 'ar' ? ($product->name_ar ?: $product->name_en) : ($product->name_en ?: $product->name_ar)) }}" class="h-20 w-20 rounded-lg border border-[#E6E6EA] object-cover">
                     <label class="flex items-center gap-2 text-sm text-red-600">
                         <input type="checkbox" name="delete_image" value="1">
                         {{ __('admin.commerce.delete_current_image') }}
@@ -305,6 +313,7 @@
             </label>
             <input type="hidden" name="thumbnail_index" id="thumbnail_index" value="0">
             <div id="newPreviews" class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3"></div>
+            @include('admin.components.field-error', ['field' => 'images'])
         </div>
 
         <div class="flex flex-wrap justify-between gap-3 border-t border-[#ECECEF] pt-5">
@@ -333,17 +342,22 @@ function productRows(initial) {
     };
 }
 
-function goProductStep(n) {
-    if (n > 1) {
-        const nameAr = document.querySelector('input[name="name_ar"]')?.value?.trim();
-        const nameEn = document.querySelector('input[name="name_en"]')?.value?.trim();
-        const category = document.querySelector('select[name="category_id"]')?.value;
-        if (!nameAr || !nameEn || !category) {
-            alert(@json(__('admin.commerce.complete_basics_first')));
-            n = 1;
-        }
+function currentProductStep() {
+    for (const i of [1, 2, 3, 4]) {
+        const panel = document.getElementById('productStep' + i);
+        if (panel && !panel.classList.contains('hidden')) return i;
     }
+    return 1;
+}
 
+function firstInvalidIn(step) {
+    const panel = document.getElementById('productStep' + step);
+    if (!panel) return null;
+    return Array.from(panel.querySelectorAll('input, select, textarea'))
+        .find(el => !el.disabled && el.type !== 'hidden' && !el.checkValidity()) || null;
+}
+
+function showProductStep(n) {
     [1,2,3,4].forEach(i => {
         const panel = document.getElementById('productStep' + i);
         if (panel) panel.classList.toggle('hidden', i !== n);
@@ -353,8 +367,31 @@ function goProductStep(n) {
         dot.className = 'flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ' +
             (active ? 'bg-maqam-gold text-maqam-navy' : 'border border-maqam-line bg-white text-maqam-muted');
     });
+}
+
+// Moving forward checks every required field of the steps being left; the first bad one is shown with the browser's message
+function goProductStep(n) {
+    const from = currentProductStep();
+    for (let step = from; step < n; step++) {
+        const bad = firstInvalidIn(step);
+        if (bad) {
+            showProductStep(step);
+            bad.reportValidity();
+            bad.focus();
+            return;
+        }
+    }
+    showProductStep(n);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+// A required field in a hidden step would block the submit silently: open its step first
+document.getElementById('productForm')?.addEventListener('invalid', (e) => {
+    const panel = e.target.closest('[id^="productStep"]');
+    if (panel && panel.classList.contains('hidden')) {
+        showProductStep(Number(panel.id.replace('productStep', '')));
+    }
+}, true);
 
 function setThumb(source, idOrIndex) {
     document.getElementById('thumbnail_source').value = source;
@@ -464,7 +501,16 @@ function previewNewImages(input) {
 })();
 
 @if($errors->any())
-document.addEventListener('DOMContentLoaded', () => goProductStep(1));
+@php
+    $firstErrorKey = (string) collect($errors->keys())->first();
+    $errorStep = match (true) {
+        in_array(\Illuminate\Support\Str::before($firstErrorKey, '.'), ['sku', 'production_code', 'system_code', 'catalog_code'], true) => 2,
+        in_array(\Illuminate\Support\Str::before($firstErrorKey, '.'), ['colors', 'options'], true) => 3,
+        in_array(\Illuminate\Support\Str::before($firstErrorKey, '.'), ['image', 'images', 'thumbnail_index', 'thumbnail_source', 'thumbnail_existing_id', 'remove_images'], true) => 4,
+        default => 1,
+    };
+@endphp
+showProductStep({{ $errorStep }});
 @endif
 </script>
 @endpush

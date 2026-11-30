@@ -25,7 +25,7 @@
             <div class="ui-card overflow-hidden">
                 <div class="relative flex h-36 items-center justify-center border-b border-[#E6E6EA]" style="background: {{ $category->background_color }}">
                     @if($category->hasImage())
-                        <img src="{{ $category->image_url }}" alt="{{ $category->name_ar }}" class="h-full w-full object-cover">
+                        <img src="{{ $category->image_url }}" alt="{{ (app()->getLocale() === 'ar' ? ($category->name_ar ?: $category->name_en) : ($category->name_en ?: $category->name_ar)) }}" class="h-full w-full object-cover">
                     @else
                         <div class="rounded-lg border border-[#E6E6EA] bg-white p-5">
                             <div class="grid grid-cols-5 gap-0.5">
@@ -40,7 +40,7 @@
                 <div class="p-5">
                     <div class="flex items-start justify-between gap-2">
                         <div>
-                            <div class="font-semibold">{{ $category->name_ar }}</div>
+                            <div class="font-semibold">{{ (app()->getLocale() === 'ar' ? ($category->name_ar ?: $category->name_en) : ($category->name_en ?: $category->name_ar)) }}</div>
                             <div class="ui-muted mt-0.5">{{ $category->name_en }}</div>
                         </div>
                         <span class="ui-badge {{ $category->is_active ? 'ui-badge-ok' : 'ui-badge-muted' }}">

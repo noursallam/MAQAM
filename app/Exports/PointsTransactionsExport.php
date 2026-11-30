@@ -24,8 +24,8 @@ class PointsTransactionsExport implements FromQuery, WithHeadings, WithMapping, 
         return PointsTransaction::query()
             ->with(['customer.user', 'merchant'])
             ->when($this->type, fn ($q) => $q->where('type', $this->type))
-            ->when($this->from, fn ($q) => $q->where('transaction_date', '>=', $this->from))
-            ->when($this->to, fn ($q) => $q->where('transaction_date', '<=', $this->to))
+            ->when($this->from, fn ($q) => $q->whereDate('transaction_date', '>=', $this->from))
+            ->when($this->to, fn ($q) => $q->whereDate('transaction_date', '<=', $this->to))
             ->latest('transaction_date')
             ->orderBy('id');
     }

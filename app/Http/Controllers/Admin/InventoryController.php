@@ -17,7 +17,7 @@ class InventoryController extends Controller
 
         $products = Product::with('category')
             ->orderBy('stock_quantity')
-            ->paginate(24);
+            ->paginate(24)->withQueryString();
 
         $low = Product::where('stock_quantity', '<', $threshold)->where('stock_quantity', '>', 0)->count();
         $out = Product::where('stock_quantity', '<=', 0)->count();
@@ -29,9 +29,25 @@ class InventoryController extends Controller
     {
         $data = $request->validate([
             'stock_quantity' => ['required', 'integer', 'min:0'],
+            // The quantity the page showed; if orders changed it since, the new figure is not written blind
+            'expected_quantity' => ['nullable', 'integer'],
         ]);
 
-        $product->update(['stock_quantity' => $data['stock_quantity']]);
+        $changed = \Illuminate\Support\Facades\DB::transaction(function () use ($product, $data) {
+            $current = Product::whereKey($product->id)->lockForUpdate()->value('stock_quantity');
+
+            if (isset($data['expected_quantity']) && (int) $current !== (int) $data['expected_quantity']) {
+                return false;
+            }
+
+            Product::whereKey($product->id)->update(['stock_quantity' => $data['stock_quantity']]);
+
+            return true;
+        });
+
+        if (! $changed) {
+            return back()->with('error', __('admin.commerce.stock_changed', ['current' => $product->fresh()->stock_quantity]));
+        }
 
         return back()->with('success', __('admin.commerce.adjust_stock').': '.$product->name_ar);
     }

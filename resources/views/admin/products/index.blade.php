@@ -16,11 +16,12 @@
 @endsection
 
 @section('content')
+@php $isAr = app()->getLocale() === 'ar'; @endphp
 <form class="ui-toolbar">
-    <input name="q" value="{{ request('q') }}" placeholder="ابحث باسم المنتج أو الكود…" class="ui-input max-w-md">
+    <input name="q" value="{{ request('q') }}" placeholder="{{ __('admin.commerce.search_placeholder') }}" class="ui-input max-w-md">
     <label class="ui-chip">
         <input type="checkbox" name="low_stock" value="1" @checked(request('low_stock')) onchange="this.form.submit()">
-        مخزون منخفض
+        {{ __('admin.home.low_stock') }}
     </label>
 </form>
 
@@ -36,7 +37,7 @@
             <article class="overflow-hidden rounded-xl border border-[#E6E6EA] bg-white transition-all hover:border-maqam-gold hover:shadow-md">
                 <div class="relative aspect-square overflow-hidden bg-[#F1F1F3]">
                     @if($thumb)
-                        <img src="{{ $thumb }}" alt="{{ $product->name_ar ?: $product->name_en }}" 
+                        <img src="{{ $thumb }}" alt="{{ ($isAr ? ($product->name_ar ?: $product->name_en) : ($product->name_en ?: $product->name_ar)) }}" 
                              class="h-full w-full object-cover transition-transform group-hover:scale-105">
                     @else
                         <div class="flex h-full w-full items-center justify-center">
@@ -57,16 +58,16 @@
                     @endif
                 </div>
                 <div class="p-4">
-                    <div class="truncate font-semibold text-maqam-ink">{{ $product->name_ar ?: $product->name_en }}</div>
+                    <div class="truncate font-semibold text-maqam-ink">{{ ($isAr ? ($product->name_ar ?: $product->name_en) : ($product->name_en ?: $product->name_ar)) }}</div>
                     <div class="mt-1 flex items-center gap-1 text-xs text-maqam-muted">
-                        <span>{{ $product->category?->name_ar ?? '—' }}</span>
+                        <span>{{ $product->category ? ($isAr ? $product->category->name_ar : ($product->category->name_en ?: $product->category->name_ar)) : '—' }}</span>
                         <span class="text-[#E6E6EA]">·</span>
                         <span dir="ltr" class="font-mono">{{ $product->sku }}</span>
                     </div>
                     <div class="mt-3 flex items-end justify-between">
-                        <div class="text-lg font-bold text-maqam-ink">{{ number_format($product->price, 0) }} <span class="text-sm font-medium text-maqam-muted">ج.م</span></div>
+                        <div class="text-lg font-bold text-maqam-ink">{{ number_format($product->price, 0) }} <span class="text-sm font-medium text-maqam-muted">{{ __('admin.currency') }}</span></div>
                         <div class="text-sm font-medium {{ $qty <= 0 ? 'text-red-600' : ($qty < 50 ? 'text-amber-600' : 'text-emerald-600') }}">
-                            {{ $qty }} في المخزون
+                            {{ __('admin.commerce.in_stock_count', ['count' => $qty]) }}
                         </div>
                     </div>
                 </div>
@@ -79,12 +80,12 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                 </svg>
             </div>
-            <p class="font-semibold">لا توجد منتجات بعد</p>
-            <p class="ui-muted mt-2">ابدأ بإضافة الأقسام، ثم أضف المنتجات مع صورها.</p>
+            <p class="font-semibold">{{ __('admin.commerce.empty') }}</p>
+            <p class="ui-muted mt-2">{{ __('admin.commerce.empty_hint') }}</p>
             <div class="mt-6 flex flex-wrap justify-center gap-3">
-                <a href="{{ route('admin.categories.create') }}" class="ui-btn ui-btn-ghost">إضافة قسم</a>
+                <a href="{{ route('admin.categories.create') }}" class="ui-btn ui-btn-ghost">{{ __('admin.commerce.add_category') }}</a>
                 <a href="{{ route('admin.products.import') }}" class="ui-btn ui-btn-ghost">{{ __('admin.import.action') }}</a>
-                <a href="{{ route('admin.products.create') }}" class="ui-btn ui-btn-primary">إضافة منتج</a>
+                <a href="{{ route('admin.products.create') }}" class="ui-btn ui-btn-primary">{{ __('admin.commerce.add_product') }}</a>
             </div>
         </div>
     @endforelse

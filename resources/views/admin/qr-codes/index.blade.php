@@ -21,14 +21,14 @@
     <select name="category_id" class="ui-select max-w-xs" onchange="this.form.submit()">
         <option value="">{{ __('admin.all') }} — {{ __('admin.nav.prize_categories') }}</option>
         @foreach($prizeCategories as $cat)
-            <option value="{{ $cat->id }}" @selected(request('category_id')==$cat->id)>{{ $cat->name_ar }}</option>
+            <option value="{{ $cat->id }}" @selected(request('category_id')==$cat->id)>{{ (app()->getLocale() === 'ar' ? ($cat->name_ar ?: $cat->name_en) : ($cat->name_en ?: $cat->name_ar)) }}</option>
         @endforeach
     </select>
     <select name="status" class="ui-select max-w-[10rem]" onchange="this.form.submit()">
         <option value="">{{ __('admin.all') }}</option>
         <option value="active" @selected(request('status')==='active')>{{ __('admin.active') }}</option>
-        <option value="used" @selected(request('status')==='used')>مستخدم</option>
-        <option value="expired" @selected(request('status')==='expired')>منتهي</option>
+        <option value="used" @selected(request('status')==='used')>{{ __('admin.qr.used') }}</option>
+        <option value="expired" @selected(request('status')==='expired')>{{ __('admin.qr.life_expired') }}</option>
     </select>
     <button class="ui-btn ui-btn-dark">{{ __('admin.filter') }}</button>
 </form>
@@ -46,7 +46,7 @@
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <div class="font-mono text-xs ui-muted" dir="ltr">{{ $batch->batch_id }}</div>
-                        <div class="mt-1 font-semibold">{{ $cat?->name_ar ?? '—' }}</div>
+                        <div class="mt-1 font-semibold">{{ (app()->getLocale() === 'ar' ? ($cat?->name_ar ?: $cat?->name_en) : ($cat?->name_en ?: $cat?->name_ar)) ?: '—' }}</div>
                     </div>
                     <span class="ui-badge ui-badge-muted inline-flex items-center gap-1.5">
                         <span class="h-3 w-3 rounded-full" style="background:{{ $cat->background_color ?? '#C5A059' }}"></span>
@@ -56,7 +56,7 @@
                 <div class="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
                     <div class="rounded-xl border border-[#E6E6EA] bg-[#F4F4F5] py-2"><div class="ui-muted">{{ __('admin.qr.count') }}</div><div class="font-semibold">{{ $batch->total }}</div></div>
                     <div class="rounded-xl border border-[#E6E6EA] bg-[#F4F4F5] py-2"><div class="ui-muted">{{ __('admin.active') }}</div><div class="font-semibold text-emerald-700">{{ $batch->active_count }}</div></div>
-                    <div class="rounded-xl border border-[#E6E6EA] bg-[#F4F4F5] py-2"><div class="ui-muted">مستخدم</div><div class="font-semibold">{{ $batch->used_count }}</div></div>
+                    <div class="rounded-xl border border-[#E6E6EA] bg-[#F4F4F5] py-2"><div class="ui-muted">{{ __('admin.qr.used') }}</div><div class="font-semibold">{{ $batch->used_count }}</div></div>
                 </div>
                 <div class="mt-3 flex flex-wrap items-center gap-2 ui-muted">
                     <span>{{ __('admin.qr.created_at') }}: {{ \Illuminate\Support\Carbon::parse($batch->generated_at)->diffForHumans() }}</span>
@@ -121,7 +121,7 @@
                     <td>
                         <span class="inline-flex items-center gap-2">
                             <span class="h-3 w-3 rounded-full" style="background:{{ $code->categoryPrize?->background_color }}"></span>
-                            {{ $code->categoryPrize?->name_ar }}
+                            {{ (app()->getLocale() === 'ar' ? ($code->categoryPrize?->name_ar ?: $code->categoryPrize?->name_en) : ($code->categoryPrize?->name_en ?: $code->categoryPrize?->name_ar)) }}
                         </span>
                     </td>
                     <td class="font-semibold text-maqam-gold-dark">{{ $code->points_awarded }}</td>

@@ -44,12 +44,12 @@
 </form>
 
 <div class="mb-4 flex flex-wrap gap-2">
-    <form method="POST" action="{{ route('admin.qr-codes.mark-printed') }}" class="flex flex-wrap items-center gap-2">
+    <form method="POST" action="{{ route('admin.qr-codes.mark-printed') }}" class="flex flex-wrap items-center gap-2" onsubmit="return confirm(@js(__('admin.qr.mark_printed_confirm', ['batch' => request('batch_id')])))">
         @csrf
         <input type="hidden" name="batch_id" value="{{ request('batch_id') }}">
         <button class="ui-btn ui-btn-ghost" @if(!request('batch_id')) disabled @endif>{{ __('admin.qr.mark_batch_printed') }}</button>
     </form>
-    <form method="POST" action="{{ route('admin.qr-codes.mark-sold') }}" class="flex flex-wrap items-center gap-2">
+    <form method="POST" action="{{ route('admin.qr-codes.mark-sold') }}" class="flex flex-wrap items-center gap-2" onsubmit="return confirm(@js(__('admin.qr.mark_sold_confirm', ['batch' => request('batch_id')])))">
         @csrf
         <input type="hidden" name="batch_id" value="{{ request('batch_id') }}">
         <button class="ui-btn ui-btn-ghost" @if(!request('batch_id')) disabled @endif>{{ __('admin.qr.mark_batch_sold') }}</button>

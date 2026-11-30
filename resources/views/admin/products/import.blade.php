@@ -4,7 +4,7 @@
 @section('subtitle', __('admin.import.subtitle'))
 
 @section('actions')
-<a href="{{ route('admin.products.index') }}" class="ui-btn ui-btn-ghost">← {{ __('admin.nav.products') }}</a>
+<a href="{{ route('admin.products.index') }}" class="ui-btn ui-btn-ghost">{{ app()->getLocale() === 'ar' ? '→' : '←' }} {{ __('admin.nav.products') }}</a>
 <a href="{{ route('admin.products.import.template') }}" class="ui-btn ui-btn-dark">{{ __('admin.import.download_template') }}</a>
 @endsection
 
@@ -133,7 +133,7 @@
             <div class="max-h-72 space-y-2 overflow-y-auto pe-1">
                 @foreach($categories as $cat)
                     <div class="rounded-lg border border-[#ECECEF] bg-[#FAF8F3] px-3 py-2 text-xs">
-                        <div class="font-medium text-maqam-ink">{{ $cat->name_ar ?: $cat->name_en }}</div>
+                        <div class="font-medium text-maqam-ink">{{ (app()->getLocale() === 'ar' ? ($cat->name_ar ?: $cat->name_en) : ($cat->name_en ?: $cat->name_ar)) }}</div>
                         <div class="mt-0.5 font-mono text-maqam-muted" dir="ltr">id: {{ $cat->id }} · slug: {{ $cat->slug ?: '—' }}</div>
                     </div>
                 @endforeach

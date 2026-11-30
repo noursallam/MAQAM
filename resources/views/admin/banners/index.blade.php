@@ -18,30 +18,36 @@
         <p class="ui-muted text-sm">{{ __('admin.banners.add_hint') }}</p>
         <div>
             <label class="mb-1 block text-sm">{{ __('admin.banners.slot') }} *</label>
-            <select name="slot" class="ui-input" required>
+            <select name="slot" class="ui-input" required @error('slot') aria-invalid="true" @enderror>
                 <option value="mobile_app" @selected(old('slot') === 'mobile_app')>{{ __('admin.banners.slot_mobile') }}</option>
                 <option value="website_hero" @selected(old('slot') === 'website_hero')>{{ __('admin.banners.slot_hero') }}</option>
             </select>
+            @include('admin.components.field-error', ['field' => 'slot'])
         </div>
         <div>
             <label class="mb-1 block text-sm">{{ __('admin.banners.image') }} *</label>
-            <input type="file" name="image" accept="image/*" required class="ui-input">
+            <input type="file" name="image" accept="image/*" required class="ui-input" @error('image') aria-invalid="true" @enderror>
+            @include('admin.components.field-error', ['field' => 'image'])
         </div>
         <div>
             <label class="mb-1 block text-sm">{{ __('admin.banners.title_ar') }}</label>
-            <input name="title_ar" value="{{ old('title_ar') }}" class="ui-input">
+            <input name="title_ar" value="{{ old('title_ar') }}" class="ui-input" @error('title_ar') aria-invalid="true" @enderror>
+            @include('admin.components.field-error', ['field' => 'title_ar'])
         </div>
         <div>
             <label class="mb-1 block text-sm">{{ __('admin.banners.title_en') }}</label>
-            <input name="title_en" value="{{ old('title_en') }}" class="ui-input" dir="ltr">
+            <input name="title_en" value="{{ old('title_en') }}" class="ui-input" dir="ltr" @error('title_en') aria-invalid="true" @enderror>
+            @include('admin.components.field-error', ['field' => 'title_en'])
         </div>
         <div>
             <label class="mb-1 block text-sm">{{ __('admin.banners.link_url') }}</label>
-            <input name="link_url" value="{{ old('link_url') }}" class="ui-input" dir="ltr" placeholder="https://">
+            <input name="link_url" value="{{ old('link_url') }}" class="ui-input" dir="ltr" placeholder="https://" @error('link_url') aria-invalid="true" @enderror>
+            @include('admin.components.field-error', ['field' => 'link_url'])
         </div>
         <div>
             <label class="mb-1 block text-sm">{{ __('admin.banners.sort_order') }}</label>
-            <input type="number" name="sort_order" value="{{ old('sort_order', 0) }}" min="0" class="ui-input" dir="ltr">
+            <input type="number" name="sort_order" value="{{ old('sort_order', 0) }}" min="0" class="ui-input" dir="ltr" @error('sort_order') aria-invalid="true" @enderror>
+            @include('admin.components.field-error', ['field' => 'sort_order'])
         </div>
         <button class="ui-btn ui-btn-primary w-full">{{ __('admin.banners.add') }}</button>
     </form>
@@ -85,7 +91,7 @@
                                         @csrf
                                         <button class="ui-btn ui-btn-ghost text-xs">{{ $banner->is_active ? __('admin.banners.disable') : __('admin.banners.enable') }}</button>
                                     </form>
-                                    <form method="POST" action="{{ route('admin.banners.destroy', $banner) }}" onsubmit="return confirm('{{ __('admin.banners.delete_confirm') }}')">
+                                    <form method="POST" action="{{ route('admin.banners.destroy', $banner) }}" onsubmit="return confirm(@js(__('admin.banners.delete_confirm')))">
                                         @csrf
                                         @method('DELETE')
                                         <button class="ui-btn ui-btn-ghost text-xs text-red-700">{{ __('admin.delete') }}</button>

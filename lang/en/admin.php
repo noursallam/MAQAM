@@ -43,6 +43,20 @@ return [
     'empty_hint' => 'Start here to run this workflow.',
     'loading' => 'Loading…',
     'success' => 'Success',
+    'auth' => [
+        'invalid_credentials' => 'The email or password is incorrect.',
+        'no_admin_profile' => 'This account has no access to the dashboard.',
+    ],
+    'delete_blocked' => [
+        'category' => 'A category with products cannot be deleted: it would delete its products and their lines in past orders. Hide it instead.',
+        'product' => 'A product that has been sold cannot be deleted: it would delete its lines from past orders. Hide it instead.',
+        'customer' => 'A customer with orders, points or scans cannot be deleted: it would erase that history. Freeze the account instead.',
+        'merchant' => 'A merchant with scans, bound customers, orders or points cannot be deleted: it would erase that history. Freeze the account or reject the application instead.',
+        'rank' => 'A rank that customers hold or that has wheel spins cannot be deleted. Deactivate it instead.',
+    ],
+    'optional' => 'optional',
+    'currency' => 'EGP',
+    'primary_cta' => 'Action',
     'access_denied' => 'You do not have permission to view this page',
     'error' => 'Something went wrong',
     'confirm_delete' => 'Are you sure you want to delete?',
@@ -94,6 +108,8 @@ return [
         'api_docs' => 'API Docs',
         'menu' => 'Menu',
         'general' => 'General',
+        'merchant_change_requests' => 'Merchant change requests',
+        'open_menu' => 'Open menu',
     ],
 
     'home' => [
@@ -199,6 +215,34 @@ return [
         'refund' => 'Refund',
         'empty' => 'No orders in this stage',
         'workspace' => 'Order workspace',
+        'empty_filtered' => 'No orders match this search',
+        'subtotal' => 'Subtotal',
+        'discount' => 'Discount',
+        'cod_note' => 'Cash on delivery: collect the payment on delivery.',
+        'payment_methods' => [
+            'cod' => 'Cash on delivery',
+            'paymob' => 'Card (Paymob)',
+            'card' => 'Card',
+            'credit' => 'Card',
+            'wallet' => 'Mobile wallet',
+        ],
+        'payment_statuses' => [
+            'pending' => 'Pending',
+            'paid' => 'Paid',
+            'failed' => 'Failed',
+            'refunded' => 'Refunded',
+        ],
+        'tracking' => [
+            'title' => 'Delivery tracking',
+            'new_title' => 'Order received',
+            'new_hint' => 'Waiting to be processed',
+            'processing_title' => 'Preparing order',
+            'processing_hint' => 'Items are being packed for shipping',
+            'shipped_title' => 'In transit',
+            'shipped_hint' => 'The order is with the delivery partner',
+            'delivered_title' => 'Delivered',
+            'delivered_hint' => 'The order was delivered successfully',
+        ],
     ],
 
     'app_texts' => [
@@ -260,6 +304,7 @@ return [
         'pending_count' => 'pending reviews',
         'review' => 'Review profile',
         'empty_inbox' => 'No pending requests — inbox is clear',
+        'code_auto' => 'Generated automatically if left empty',
     ],
 
     'merchant_change' => [
@@ -274,9 +319,13 @@ return [
         'approved' => 'Request approved and merchant updated.',
         'rejected' => 'Request rejected.',
         'already_reviewed' => 'This request has already been reviewed.',
+        'approve_confirm' => 'Approve moving this customer to the requested merchant?',
+        'reject_confirm' => 'Reject this request?',
     ],
 
     'qr' => [
+        'restore_invalid' => 'The backup file is not valid.',
+        'restored' => 'Restored :restored codes from batch :batch; skipped :skipped existing or invalid codes.',
         'factory' => 'QR Print Factory',
         'prize_studio' => 'Prize Categories Studio',
         'prize_subtitle' => 'Points + print background color per category',
@@ -387,6 +436,12 @@ return [
         'scan_preview_note' => 'Preview only — the QR was not consumed and no data changed',
         'balance_now' => 'Current balance',
         'balance_if_real' => 'Balance if scanned for real',
+        'used' => 'Used',
+        'color_example' => 'Example: gift category 1 → green',
+        'category_image' => 'Category image',
+        'category_image_hint' => 'Optional. If no image is uploaded, the default image is used.',
+        'mark_printed_confirm' => 'Mark every code in batch :batch as printed?',
+        'mark_sold_confirm' => 'Mark every code in batch :batch as sold?',
     ],
 
     'audience' => [
@@ -457,6 +512,7 @@ return [
         'change_rank' => 'Change rank',
         'points' => 'pts',
         'to_next' => 'remaining to next rank',
+        'full_name' => 'Full name',
     ],
 
     'ranks' => [
@@ -474,6 +530,9 @@ return [
         'simulate_hint' => 'Enter points to see which rank',
         'result' => 'Expected rank',
         'add' => 'Add rank',
+        'customer_pts' => 'Customer points per scan',
+        'badge_image' => 'Badge image',
+        'badge_hint' => 'PNG with a transparent background is preferred',
     ],
 
     'wheel' => [
@@ -526,6 +585,9 @@ return [
         'sim_loss' => 'Better luck next time — only the spin cost was deducted',
         'reward_granted' => 'Reward added to customer wallet',
         'reward_code' => 'Reward code',
+        'pts' => 'pts',
+        'cost_short' => 'Cost :cost',
+        'time' => 'Time',
     ],
 
     'rewards' => [
@@ -586,6 +648,7 @@ return [
         'valid_to' => 'To',
         'is_public' => 'Publicly visible',
         'grants' => 'Customer grants',
+        'choose' => 'Choose…',
     ],
 
     'commerce' => [
@@ -660,6 +723,16 @@ return [
         'hide' => 'Hide',
         'category_shown' => 'Category is now visible',
         'category_hidden' => 'Category is now hidden',
+        'images_required' => 'Please upload at least one product image',
+        'product_saved' => 'Product saved',
+        'images' => 'Product images',
+        'stock_changed' => 'Stock changed since the page was opened (now :current). Check the number and save again.',
+        'options_price_hint' => 'Set the product options and the price of each (e.g. size 16 at 35, size 24 at 50). The store shows "from" the lowest price automatically.',
+        'option_key_example' => 'e.g. size / capacity',
+        'option_value_example' => 'e.g. 24 mm',
+        'search_placeholder' => 'Search by product name or code…',
+        'in_stock_count' => ':count in stock',
+        'empty_hint' => 'Add categories first, then add products with their images.',
     ],
 
     'team' => [
@@ -838,6 +911,11 @@ return [
         'last_run' => 'Last send',
         'last_run_detail' => ':sent delivered · :failed failed · :removed old devices removed',
         'never' => 'Nothing sent yet',
+        'seminar' => 'Seminar',
+        'merchant_update' => 'Merchant update',
+        'contact_inquiry' => 'Contact inquiry',
+        'confirm_send_all' => 'This notification will go to everyone (all customers and merchants) and cannot be undone. Send it?',
+        'confirm_send' => 'This notification will go to: :segment. It cannot be undone. Send it?',
     ],
 
     'risk' => [
@@ -925,6 +1003,14 @@ return [
         'amount' => 'Amount',
         'balance_after' => 'Balance after',
         'description' => 'Description',
+        'date' => 'Date',
+        'types' => [
+            'earn' => 'Earned',
+            'spend' => 'Spent',
+            'refund' => 'Refund',
+            'expire' => 'Expired',
+            'adjust' => 'Manual adjustment',
+        ],
     ],
 
     'banners' => [
@@ -957,6 +1043,7 @@ return [
     ],
 
     'import' => [
+        'failed' => 'The file could not be imported. No rows were saved; check the file and try again.',
         'action' => 'Import Excel',
         'title' => 'Import products',
         'subtitle' => 'Match the spreadsheet below, then upload your file in bulk',
@@ -991,4 +1078,23 @@ return [
         'done' => 'Import finished: :created created, :updated updated, :skipped skipped',
     ],
 
+    'categories' => [
+        'edit' => 'Edit category',
+        'new' => 'New',
+        'name_ar' => 'Name in Arabic',
+        'name_en' => 'Name in English',
+        'slug' => 'Slug',
+        'slug_placeholder' => 'Generated automatically if left empty',
+        'parent' => 'Parent category (optional)',
+        'no_parent' => 'None — top-level category',
+        'image' => 'Category image',
+        'image_hint' => 'Optional. If no image is uploaded, the default image is used.',
+        'save' => 'Save category',
+        'subtitle' => 'Store categories — add a category before adding products',
+        'child_of' => 'Under: :name',
+        'products_count' => ':count products',
+        'empty' => 'No categories yet',
+        'empty_hint' => 'Categories organise the store products',
+        'add_first' => 'Add the first category',
+    ],
 ];

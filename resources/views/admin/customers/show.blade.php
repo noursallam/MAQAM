@@ -28,9 +28,9 @@
 
             <div class="mt-6">
                 <div class="mb-2 flex justify-between text-sm">
-                    <span>{{ $customer->rank?->name_ar ?? '—' }}</span>
+                    <span>{{ (app()->getLocale() === 'ar' ? ($customer->rank?->name_ar ?: $customer->rank?->name_en) : ($customer->rank?->name_en ?: $customer->rank?->name_ar)) ?: '—' }}</span>
                     @if($nextRank)
-                        <span class="ui-muted">← {{ $nextRank->name_ar }}</span>
+                        <span class="ui-muted">{{ app()->getLocale() === 'ar' ? '←' : '→' }} {{ app()->getLocale() === 'ar' ? $nextRank->name_ar : ($nextRank->name_en ?: $nextRank->name_ar) }}</span>
                     @endif
                 </div>
                 <div class="h-3 overflow-hidden rounded bg-maqam-soft">
@@ -139,7 +139,7 @@
                 <h3 class="ui-section-title mb-3">{{ __('admin.customers.ledger') }}</h3>
                 @forelse($ledger as $tx)
                     <div class="ui-row mb-2 text-sm">
-                        <span>{{ $tx->description ?: $tx->type }}</span>
+                        <span>{{ $tx->description ?: (trans()->has('admin.loyalty.types.'.$tx->type) ? __('admin.loyalty.types.'.$tx->type) : $tx->type) }}</span>
                         <span class="font-semibold {{ $tx->amount >= 0 ? 'text-emerald-700' : 'text-red-700' }}">{{ $tx->amount > 0 ? '+' : '' }}{{ $tx->amount }}</span>
                     </div>
                 @empty
@@ -159,11 +159,11 @@
                             </div>
                             <div class="ui-muted">
                                 @if($reward->type === 'product')
-                                    {{ $reward->product?->name_ar ?: $reward->product?->name_en }}
+                                    {{ (app()->getLocale() === 'ar' ? ($reward->product?->name_ar ?: $reward->product?->name_en) : ($reward->product?->name_en ?: $reward->product?->name_ar)) }}
                                 @elseif($reward->amount_type === 'percentage')
                                     {{ $reward->amount_value }}%
                                 @elseif($reward->amount_value !== null)
-                                    {{ number_format((float) $reward->amount_value, 2) }} ج.م
+                                    {{ number_format((float) $reward->amount_value, 2) }} {{ __('admin.currency') }}
                                 @endif
                                 · {{ __('admin.rewards.source_'.$reward->source) }}
                             </div>

@@ -23,8 +23,8 @@ class ScansExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoSiz
     {
         return QrScan::query()
             ->with(['customer.user', 'merchant', 'qrCode'])
-            ->when($this->from, fn ($q) => $q->where('scanned_at', '>=', $this->from))
-            ->when($this->to, fn ($q) => $q->where('scanned_at', '<=', $this->to))
+            ->when($this->from, fn ($q) => $q->whereDate('scanned_at', '>=', $this->from))
+            ->when($this->to, fn ($q) => $q->whereDate('scanned_at', '<=', $this->to))
             ->when($this->merchantId, fn ($q) => $q->where('merchant_id', $this->merchantId))
             ->latest('scanned_at')
             ->orderBy('id');

@@ -12,7 +12,8 @@
         <div>
             <label class="mb-1 block text-sm font-medium">{{ __('admin.team.role_name') }} *</label>
             <input name="name" value="{{ old('name', $role->name) }}" required maxlength="100" class="ui-input"
-                   placeholder="{{ __('admin.team.role_name_hint') }}">
+                   placeholder="{{ __('admin.team.role_name_hint') }}" @error('name') aria-invalid="true" @enderror>
+            @include('admin.components.field-error', ['field' => 'name'])
         </div>
         @if($role->is_system)
             <p class="ui-muted">{{ __('admin.team.role_system_hint') }}</p>

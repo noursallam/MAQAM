@@ -27,14 +27,14 @@ class AuthController extends Controller
         ]);
 
         if (! Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password'], 'role' => 'admin', 'is_active' => true], $request->boolean('remember'))) {
-            return back()->withErrors(['email' => 'Invalid admin credentials.'])->onlyInput('email');
+            return back()->withErrors(['email' => __('admin.auth.invalid_credentials')])->onlyInput('email');
         }
 
         $user = Auth::user();
         if (! $user->admin) {
             Auth::logout();
 
-            return back()->withErrors(['email' => 'No admin profile linked to this account.']);
+            return back()->withErrors(['email' => __('admin.auth.no_admin_profile')]);
         }
 
         $request->session()->regenerate();

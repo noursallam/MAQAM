@@ -16,7 +16,7 @@ class CouponController extends Controller
             'coupons' => Coupon::withCount([
                 'rewards',
                 'rewards as available_rewards_count' => fn ($q) => $q->where('status', 'available'),
-            ])->latest()->paginate(20),
+            ])->latest()->paginate(20)->withQueryString(),
         ]);
     }
 
@@ -30,7 +30,7 @@ class CouponController extends Controller
             'valid_to' => now()->addMonth(),
             'is_active' => true,
             'is_public' => true,
-        ])]);
+        ])] + $this->targets());
     }
 
     public function store(Request $request): RedirectResponse
@@ -42,7 +42,7 @@ class CouponController extends Controller
 
     public function edit(Coupon $coupon): View
     {
-        return view('admin.coupons.form', compact('coupon'));
+        return view('admin.coupons.form', compact('coupon') + $this->targets());
     }
 
     public function update(Request $request, Coupon $coupon): RedirectResponse
@@ -66,8 +66,12 @@ class CouponController extends Controller
             'name' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
             'type' => ['required', 'in:percentage,fixed'],
-            'value' => ['required', 'numeric', 'min:0'],
+            'value' => ['required', 'numeric', 'min:0', 'max:'.($request->input('type') === 'percentage' ? 100 : 1000000)],
             'scope' => ['required', 'in:all,category,product,merchant'],
+            // A scoped coupon needs its target, or it would match nothing (or everyone, for merchants)
+            'category_id' => ['nullable', 'required_if:scope,category', 'exists:categories,id'],
+            'product_id' => ['nullable', 'required_if:scope,product', 'exists:products,id'],
+            'merchant_id' => ['nullable', 'required_if:scope,merchant', 'exists:merchants,id'],
             'assignment' => ['required', 'in:public_code,personal_grant'],
             'valid_from' => ['required', 'date'],
             'valid_to' => ['required', 'date', 'after:valid_from'],
@@ -83,6 +87,25 @@ class CouponController extends Controller
         $data['is_public'] = $request->boolean('is_public');
         $data['min_order_amount'] = $data['min_order_amount'] ?? 0;
 
+        // Keep only the target that matches the scope
+        foreach (['category' => 'category_id', 'product' => 'product_id', 'merchant' => 'merchant_id'] as $scope => $field) {
+            $data[$field] = $data['scope'] === $scope ? ($data[$field] ?? null) : null;
+        }
+
         return $data;
+    }
+
+    /**
+     * What a scoped coupon can point at, for the form's target selects.
+     *
+     * @return array{categories: \Illuminate\Support\Collection, products: \Illuminate\Support\Collection, merchants: \Illuminate\Support\Collection}
+     */
+    protected function targets(): array
+    {
+        return [
+            'categories' => \App\Models\Category::orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
+            'products' => \App\Models\Product::orderBy('name_ar')->get(['id', 'name_ar', 'name_en', 'sku']),
+            'merchants' => \App\Models\Merchant::where('is_approved', true)->orderBy('business_name')->get(['id', 'business_name', 'merchant_code']),
+        ];
     }
 }

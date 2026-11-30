@@ -5,8 +5,8 @@
 
 @section('actions')
 <div class="flex overflow-hidden rounded-[0.625rem] border border-[#E6E6EA] bg-white text-sm font-semibold">
-    <a href="{{ route('admin.orders.index', ['view' => 'kanban']) }}" class="px-4 py-2 {{ ($viewMode ?? 'kanban') === 'kanban' ? 'bg-maqam-gold text-maqam-navy' : 'ui-muted' }}">{{ __('admin.orders.kanban') }}</a>
-    <a href="{{ route('admin.orders.index', ['view' => 'table']) }}" class="px-4 py-2 {{ ($viewMode ?? '') === 'table' ? 'bg-maqam-gold text-maqam-navy' : 'ui-muted' }}">{{ __('admin.orders.table') }}</a>
+    <a href="{{ route('admin.orders.index', array_filter(['view' => 'kanban', 'q' => request('q'), 'status' => request('status')])) }}" class="px-4 py-2 {{ ($viewMode ?? 'kanban') === 'kanban' ? 'bg-maqam-gold text-maqam-navy' : 'ui-muted' }}">{{ __('admin.orders.kanban') }}</a>
+    <a href="{{ route('admin.orders.index', array_filter(['view' => 'table', 'q' => request('q'), 'status' => request('status')])) }}" class="px-4 py-2 {{ ($viewMode ?? '') === 'table' ? 'bg-maqam-gold text-maqam-navy' : 'ui-muted' }}">{{ __('admin.orders.table') }}</a>
 </div>
 @endsection
 
@@ -34,7 +34,7 @@
     ];
     $paymentMethodColors = [
         'credit' => 'bg-emerald-100 text-emerald-700 border-emerald-200',
-        'cod' => 'bg-orange-100 text-orange- 700 border-orange-200',
+        'cod' => 'bg-orange-100 text-orange-700 border-orange-200',
     ];
 @endphp
 
@@ -56,15 +56,15 @@
                         <a href="{{ route('admin.orders.show', $order) }}" class="block rounded-xl border border-[#E6E6EA] bg-white p-3 transition hover:border-maqam-gold hover:shadow-sm">
                             <div class="flex justify-between text-sm font-semibold">
                                 <span>{{ $order->order_number }}</span>
-                                <span>{{ number_format($order->total_amount, 0) }} ج.م</span>
+                                <span>{{ number_format($order->total_amount, 0) }} {{ __('admin.currency') }}</span>
                             </div>
                             <div class="mt-1 ui-muted">{{ $order->user?->full_name }}</div>
                             <div class="mt-2 flex items-center gap-2">
                                 <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium uppercase {{ $paymentColor }}">
                                     {!! $paymentIcon !!}
-                                    <span>{{ $order->payment_method }}</span>
+                                    <span>{{ trans()->has('admin.orders.payment_methods.'.$paymentMethod) ? __('admin.orders.payment_methods.'.$paymentMethod) : $order->payment_method }}</span>
                                 </span>
-                                <span class="text-[10px] uppercase ui-muted">{{ $order->payment_status }}</span>
+                                <span class="text-[10px] uppercase ui-muted">{{ trans()->has('admin.orders.payment_statuses.'.$order->payment_status) ? __('admin.orders.payment_statuses.'.$order->payment_status) : $order->payment_status }}</span>
                             </div>
                         </a>
                     @empty
@@ -77,7 +77,7 @@
 @else
     <form class="ui-toolbar">
         <input type="hidden" name="view" value="table">
-        <input name="q" value="{{ request('q') }}" placeholder="{{ __('admin.orders.order_number') }}" class="ui-input max-w-xs">
+        <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('admin.orders.order_number') }}" class="ui-input max-w-xs">
         <select name="status" class="ui-select max-w-xs" onchange="this.form.submit()">
             <option value="">{{ __('admin.all') }}</option>
             @foreach($statusLabels as $st => $label)
@@ -98,7 +98,7 @@
             </tr>
             </thead>
             <tbody>
-            @foreach($orders as $order)
+            @forelse($orders as $order)
                 @php
                     $paymentMethod = strtolower($order->payment_method ?? 'credit');
                     $paymentIcon = $paymentMethodIcons[$paymentMethod] ?? $paymentMethodIcons['credit'];
@@ -107,18 +107,20 @@
                 <tr>
                     <td class="font-medium">{{ $order->order_number }}</td>
                     <td>{{ $order->user?->full_name }}</td>
-                    <td>{{ number_format($order->total_amount, 0) }} ج.م</td>
+                    <td>{{ number_format($order->total_amount, 0) }} {{ __('admin.currency') }}</td>
                     <td>
                         <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium uppercase {{ $paymentColor }}">
                             {!! $paymentIcon !!}
-                            <span>{{ $order->payment_method }}</span>
+                            <span>{{ trans()->has('admin.orders.payment_methods.'.$paymentMethod) ? __('admin.orders.payment_methods.'.$paymentMethod) : $order->payment_method }}</span>
                         </span>
-                        <span class="ml-1 text-xs text-maqam-muted">{{ $order->payment_status }}</span>
+                        <span class="ms-1 text-xs text-maqam-muted">{{ trans()->has('admin.orders.payment_statuses.'.$order->payment_status) ? __('admin.orders.payment_statuses.'.$order->payment_status) : $order->payment_status }}</span>
                     </td>
                     <td><span class="ui-badge {{ $statusColors[$order->status] ?? 'ui-badge-muted' }}">{{ $statusLabels[$order->status] ?? $order->status }}</span></td>
                     <td class="text-end"><a href="{{ route('admin.orders.show', $order) }}" class="text-maqam-gold-dark font-semibold text-sm">{{ __('admin.view') }}</a></td>
                 </tr>
-            @endforeach
+            @empty
+                <tr><td colspan="6" class="py-10 text-center ui-muted">{{ __('admin.orders.empty_filtered') }}</td></tr>
+            @endforelse
             </tbody>
         </table>
         <div class="px-5 py-4">{{ $orders->links() }}</div>

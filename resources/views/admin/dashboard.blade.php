@@ -69,17 +69,17 @@
 <div class="mb-5 grid gap-3 sm:grid-cols-3">
     <div class="rounded-xl border border-[#ECECEF] bg-white px-4 py-3">
         <div class="ui-muted text-xs">{{ __('admin.home.period_today') }}</div>
-        <div class="mt-1 text-xl font-bold">{{ number_format($stats['revenue_today'], 0) }} <span class="text-sm font-medium text-maqam-muted">ج.م</span></div>
+        <div class="mt-1 text-xl font-bold">{{ number_format($stats['revenue_today'], 0) }} <span class="text-sm font-medium text-maqam-muted">{{ __('admin.currency') }}</span></div>
         <div class="mt-1 text-xs text-maqam-muted">{{ $stats['orders_today'] }} {{ __('admin.home.orders_today') }}</div>
     </div>
     <div class="rounded-xl border border-[#ECECEF] bg-white px-4 py-3">
         <div class="ui-muted text-xs">{{ __('admin.home.period_week') }}</div>
-        <div class="mt-1 text-xl font-bold">{{ number_format($stats['revenue_week'], 0) }} <span class="text-sm font-medium text-maqam-muted">ج.م</span></div>
+        <div class="mt-1 text-xl font-bold">{{ number_format($stats['revenue_week'], 0) }} <span class="text-sm font-medium text-maqam-muted">{{ __('admin.currency') }}</span></div>
         <div class="mt-1 text-xs text-maqam-muted">{{ $stats['orders_week'] }} {{ __('admin.home.orders_7d') }}</div>
     </div>
     <div class="rounded-xl border border-[#ECECEF] bg-white px-4 py-3">
         <div class="ui-muted text-xs">{{ __('admin.home.period_month') }}</div>
-        <div class="mt-1 text-xl font-bold">{{ number_format($stats['revenue_month'], 0) }} <span class="text-sm font-medium text-maqam-muted">ج.م</span></div>
+        <div class="mt-1 text-xl font-bold">{{ number_format($stats['revenue_month'], 0) }} <span class="text-sm font-medium text-maqam-muted">{{ __('admin.currency') }}</span></div>
         <div class="mt-1 text-xs text-maqam-muted">{{ $stats['orders_month'] }} {{ __('admin.home.orders_month') }}</div>
     </div>
 </div>
@@ -101,7 +101,7 @@
     $kpis = [
         [
             'label' => __('admin.home.revenue'), 'route' => route('admin.orders.index'),
-            'value' => number_format($stats['revenue'], 0), 'unit' => 'ج.م',
+            'value' => number_format($stats['revenue'], 0), 'unit' => __('admin.currency'),
             'series' => $series['revenue'], 'color' => '#C5A059', 'tile' => 'bg-[#FBF5EA] text-[#9A7B3A]',
             'icon' => 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
         ],
@@ -173,7 +173,7 @@
         <div>
             <h2 class="ui-section-title">{{ __('admin.home.chart_last_7_days') }}</h2>
             <div class="mt-3 text-[2.25rem] font-semibold leading-none tracking-tight">
-                {{ number_format(array_sum($series['revenue']), 0) }} <span class="text-base font-medium text-maqam-muted">ج.م</span>
+                {{ number_format(array_sum($series['revenue']), 0) }} <span class="text-base font-medium text-maqam-muted">{{ __('admin.currency') }}</span>
             </div>
             <p class="ui-muted mt-2 !text-sm">{{ __('admin.home.chart_overview_hint') }}</p>
         </div>
@@ -218,7 +218,7 @@
     @endif
 
     <div class="mt-5 grid gap-3 border-t border-[#F1F1F3] pt-4 sm:grid-cols-3">
-        @foreach(['orders' => (int) array_sum($series['orders']), 'revenue' => number_format(array_sum($series['revenue']), 0).' ج.م', 'scans' => (int) array_sum($series['scans'])] as $key => $total)
+        @foreach(['orders' => (int) array_sum($series['orders']), 'revenue' => number_format(array_sum($series['revenue']), 0).' '.__('admin.currency'), 'scans' => (int) array_sum($series['scans'])] as $key => $total)
             <div class="flex items-center gap-3">
                 <span class="inline-block h-8 w-1 rounded-full" style="background: {{ $colors[$key] }}"></span>
                 <div>
@@ -329,7 +329,7 @@
                 <a href="{{ route('admin.products.edit', $product) }}" class="group">
                     <div class="aspect-square overflow-hidden rounded-lg border border-[#ECECEF] bg-[#F1F1F3]">
                         @if($product->thumbnailUrl())
-                            <img src="{{ $product->thumbnailUrl() }}" alt="{{ $product->name_ar ?: $product->name_en }}" class="h-full w-full object-cover transition-transform group-hover:scale-105">
+                            <img src="{{ $product->thumbnailUrl() }}" alt="{{ (app()->getLocale() === 'ar' ? ($product->name_ar ?: $product->name_en) : ($product->name_en ?: $product->name_ar)) }}" class="h-full w-full object-cover transition-transform group-hover:scale-105">
                         @else
                             <div class="flex h-full items-center justify-center text-maqam-muted">
                                 <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -338,8 +338,8 @@
                             </div>
                         @endif
                     </div>
-                    <div class="mt-2 truncate text-sm font-medium">{{ $product->name_ar ?: $product->name_en }}</div>
-                    <div class="ui-muted text-xs">{{ number_format($product->price, 0) }} ج.م</div>
+                    <div class="mt-2 truncate text-sm font-medium">{{ (app()->getLocale() === 'ar' ? ($product->name_ar ?: $product->name_en) : ($product->name_en ?: $product->name_ar)) }}</div>
+                    <div class="ui-muted text-xs">{{ number_format($product->price, 0) }} {{ __('admin.currency') }}</div>
                 </a>
             @empty
                 <p class="ui-muted col-span-2 py-8 text-center">{{ __('admin.commerce.empty') }}</p>
@@ -361,8 +361,8 @@
                         @endif
                     </div>
                     <div class="min-w-0">
-                        <div class="truncate text-sm font-medium">{{ $product->name_ar ?: $product->name_en }}</div>
-                        <div class="ui-muted">{{ $product->category?->name_ar }}</div>
+                        <div class="truncate text-sm font-medium">{{ (app()->getLocale() === 'ar' ? ($product->name_ar ?: $product->name_en) : ($product->name_en ?: $product->name_ar)) }}</div>
+                        <div class="ui-muted">{{ (app()->getLocale() === 'ar' ? ($product->category?->name_ar ?: $product->category?->name_en) : ($product->category?->name_en ?: $product->category?->name_ar)) }}</div>
                     </div>
                 </div>
                 <span class="font-bold text-amber-700">{{ $product->stock_quantity }}</span>

@@ -34,6 +34,6 @@ class SettingController extends Controller
             Cache::forget("setting.{$key}");
         }
 
-        return back()->with('success', 'Settings saved.');
+        return back()->with('success', __('admin.success'));
     }
 }

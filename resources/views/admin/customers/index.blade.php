@@ -30,7 +30,7 @@
                 </span>
             </div>
             <div class="ui-divider mt-4 flex items-center justify-between pt-3 text-sm">
-                <span class="ui-badge ui-badge-gold">{{ $customer->rank?->name_ar ?? '—' }}</span>
+                <span class="ui-badge ui-badge-gold">{{ (app()->getLocale() === 'ar' ? ($customer->rank?->name_ar ?: $customer->rank?->name_en) : ($customer->rank?->name_en ?: $customer->rank?->name_ar)) ?: '—' }}</span>
                 <span class="font-bold text-maqam-gold-dark">{{ number_format($customer->points_balance) }} {{ __('admin.customers.points') }}</span>
             </div>
         </a>

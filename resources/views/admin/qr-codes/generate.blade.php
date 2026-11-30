@@ -100,7 +100,7 @@
                         <div class="mb-3 flex h-20 items-center justify-center rounded" style="background:{{ $cat->background_color }}">
                             <div class="rounded bg-white px-4 py-3 text-[10px]">QR</div>
                         </div>
-                        <div class="font-medium">{{ $cat->name_ar }}</div>
+                        <div class="font-medium">{{ (app()->getLocale() === 'ar' ? ($cat->name_ar ?: $cat->name_en) : ($cat->name_en ?: $cat->name_ar)) }}</div>
                         <div class="ui-muted mt-1 flex justify-between">
                             <span>{{ $cat->points_value }} {{ __('admin.qr.points') }}</span>
                             <code dir="ltr">{{ $cat->background_color }}</code>
