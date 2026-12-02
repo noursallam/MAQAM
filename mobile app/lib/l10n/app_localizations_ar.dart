@@ -31,7 +31,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginContinue => 'متابعة';
 
   @override
-  String get loginNoSpam => 'لن نرسل لك أي رسالة قبل أن تراسلنا أنت أولاً.';
+  String get loginNoSpam =>
+      'نستخدم رقمك لإرسال كود التحقق في رسالة SMS فقط، دون رسائل مزعجة.';
 
   @override
   String get loginPhoneRequired => 'أدخل رقم الجوال.';
@@ -83,13 +84,14 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get sendCodeTitle => 'أرسل الكود من واتساب';
+  String get sendCodeTitle => 'إرسال كود الدخول عبر SMS';
 
   @override
-  String get sendCodeSubtitlePrefix => 'أرسله من الرقم ';
+  String get sendCodeSubtitlePrefix =>
+      'سنرسل كود الدخول في رسالة SMS إلى الرقم ';
 
   @override
-  String get sendCodeSubtitleSuffix => ' وسنرد عليك بكود الدخول.';
+  String get sendCodeSubtitleSuffix => '.';
 
   @override
   String get sendCodeLabel => 'كود التأكيد';
@@ -137,7 +139,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get otpTitle => 'أدخل كود الدخول';
 
   @override
-  String get otpSubtitle => 'وصلتنا رسالتك، وأرسلنا لك الكود على واتساب.';
+  String get otpSubtitle => 'أرسلنا لك كود الدخول في رسالة SMS.';
 
   @override
   String get otpSubtitleSms => 'أرسلنا لك كود الدخول في رسالة SMS.';
@@ -155,8 +157,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get otpSubmit => 'دخول';
 
   @override
-  String get otpNotReceivedPrefix =>
-      'لم يصلك الكود؟ تأكد أنك أرسلت من نفس الرقم، ثم ';
+  String get otpNotReceivedPrefix => 'لم يصلك الكود؟ انتظر دقيقة، ثم ';
 
   @override
   String get otpNotReceivedPrefixSms => 'لم يصلك الكود؟ انتظر دقيقة، ثم ';
@@ -191,7 +192,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get biometricSetupPoint2 => 'تقدر توقفه في أي وقت من «حسابي»';
 
   @override
-  String get biometricSetupPoint3 => 'الدخول بكود واتساب يبقى متاحاً دائماً';
+  String get biometricSetupPoint3 => 'الدخول بكود SMS يبقى متاحاً دائماً';
 
   @override
   String get biometricSetupNotNow => 'ليس الآن';
@@ -433,7 +434,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signOutConfirmTitle => 'تسجيل الخروج؟';
 
   @override
-  String get signOutConfirmBody => 'ستحتاج إلى كود واتساب للدخول مرة أخرى.';
+  String get signOutConfirmBody => 'ستحتاج إلى كود SMS للدخول مرة أخرى.';
 
   @override
   String get cancel => 'إلغاء';
@@ -503,10 +504,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get onboarding5Body =>
-      'سجّل برقم جوالك وأكّده برسالة واتساب، ثم افتح التطبيق ببصمتك أو وجهك.';
+      'سجّل برقم جوالك وأكّده برسالة SMS، ثم افتح التطبيق ببصمتك أو وجهك.';
 
   @override
-  String get onboarding5ChipA => 'واتساب';
+  String get onboarding5ChipA => 'رسالة SMS';
 
   @override
   String get onboarding5ChipB => 'بصمة أو وجه';
@@ -539,7 +540,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get setupTitle => 'أكمل بياناتك';
 
   @override
-  String get setupSubtitle => 'اختر اسماً وكلمة مرور لتدخل بهما في المرات القادمة.';
+  String get setupSubtitle =>
+      'اختر اسماً وكلمة مرور لتدخل بهما في المرات القادمة.';
 
   @override
   String get setupNameLabel => 'الاسم الكامل';
@@ -628,7 +630,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get setupLater => 'لاحقاً';
 
   @override
-  String get setupNote => 'إذا نسيت كلمة المرور يمكنك دائماً الدخول بكود تحقق يصلك على رقمك.';
+  String get setupNote =>
+      'إذا نسيت كلمة المرور يمكنك دائماً الدخول بكود تحقق يصلك على رقمك.';
 
   @override
   String get resetTitle => 'كلمة مرور جديدة';
@@ -1015,7 +1018,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pinBlocked =>
-      'تم إيقاف الرمز بعد محاولات خاطئة كثيرة. ادخل بكود واتساب.';
+      'تم إيقاف الرمز بعد محاولات خاطئة كثيرة. ادخل بكود SMS.';
 
   @override
   String get pinDelete => 'حذف رقم';
@@ -1298,7 +1301,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get changePhoneSubtitle =>
-      'اكتب رقمك الجديد. سنطلب منك إرسال كود من الرقم الجديد على واتساب لإثبات ملكيته.';
+      'اكتب رقمك الجديد. سنرسل إليه كود تحقق في رسالة SMS لإثبات ملكيته.';
 
   @override
   String get changePhoneLabel => 'رقم الجوال الجديد';

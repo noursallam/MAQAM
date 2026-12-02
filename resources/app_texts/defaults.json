@@ -511,8 +511,8 @@
         "plural": false
     },
     "biometricSetupPoint3": {
-        "ar": "الدخول بكود واتساب يبقى متاحاً دائماً",
-        "en": "Signing in with a WhatsApp code is always available",
+        "ar": "الدخول بكود SMS يبقى متاحاً دائماً",
+        "en": "Signing in with an SMS code is always available",
         "placeholders": [],
         "plural": false
     },
@@ -646,8 +646,8 @@
         "plural": false
     },
     "changePhoneSubtitle": {
-        "ar": "اكتب رقمك الجديد. سنطلب منك إرسال كود من الرقم الجديد على واتساب لإثبات ملكيته.",
-        "en": "Enter your new number. You will send a code from it on WhatsApp to prove it is yours.",
+        "ar": "اكتب رقمك الجديد. سنرسل إليه كود تحقق في رسالة SMS لإثبات ملكيته.",
+        "en": "Enter your new number. We will send a verification code to it by SMS to prove it is yours.",
         "placeholders": [],
         "plural": false
     },
@@ -1021,8 +1021,8 @@
         "plural": false
     },
     "loginNoSpam": {
-        "ar": "لن نرسل لك أي رسالة قبل أن تراسلنا أنت أولاً.",
-        "en": "We will never message you before you message us first.",
+        "ar": "نستخدم رقمك لإرسال كود التحقق في رسالة SMS فقط، دون رسائل مزعجة.",
+        "en": "We only use your number to send a verification SMS, never spam.",
         "placeholders": [],
         "plural": false
     },
@@ -1654,14 +1654,14 @@
         "plural": false
     },
     "onboarding5Body": {
-        "ar": "سجّل برقم جوالك وأكّده برسالة واتساب، ثم افتح التطبيق ببصمتك أو وجهك.",
-        "en": "Sign in with your mobile number, confirm it on WhatsApp, then unlock with your fingerprint or face.",
+        "ar": "سجّل برقم جوالك وأكّده برسالة SMS، ثم افتح التطبيق ببصمتك أو وجهك.",
+        "en": "Sign in with your mobile number, confirm it by SMS, then unlock with your fingerprint or face.",
         "placeholders": [],
         "plural": false
     },
     "onboarding5ChipA": {
-        "ar": "واتساب",
-        "en": "WhatsApp",
+        "ar": "رسالة SMS",
+        "en": "SMS",
         "placeholders": [],
         "plural": false
     },
@@ -1953,8 +1953,8 @@
         "plural": false
     },
     "otpNotReceivedPrefix": {
-        "ar": "لم يصلك الكود؟ تأكد أنك أرسلت من نفس الرقم، ثم ",
-        "en": "Didn't get the code? Make sure you sent from the same number, then ",
+        "ar": "لم يصلك الكود؟ انتظر دقيقة، ثم ",
+        "en": "Didn't get the code? Wait a minute, then ",
         "placeholders": [],
         "plural": false
     },
@@ -1971,8 +1971,8 @@
         "plural": false
     },
     "otpSubtitle": {
-        "ar": "وصلتنا رسالتك، وأرسلنا لك الكود على واتساب.",
-        "en": "We got your message and sent the code to you on WhatsApp.",
+        "ar": "أرسلنا لك كود الدخول في رسالة SMS.",
+        "en": "We texted your sign-in code to you by SMS.",
         "placeholders": [],
         "plural": false
     },
@@ -2193,8 +2193,8 @@
         "plural": false
     },
     "pinBlocked": {
-        "ar": "تم إيقاف الرمز بعد محاولات خاطئة كثيرة. ادخل بكود واتساب.",
-        "en": "The PIN was blocked after too many wrong attempts. Sign in with a WhatsApp code.",
+        "ar": "تم إيقاف الرمز بعد محاولات خاطئة كثيرة. ادخل بكود SMS.",
+        "en": "The PIN was blocked after too many wrong attempts. Sign in with an SMS code.",
         "placeholders": [],
         "plural": false
     },
@@ -2989,20 +2989,20 @@
         "plural": false
     },
     "sendCodeSubtitlePrefix": {
-        "ar": "أرسله من الرقم ",
-        "en": "Send it from ",
+        "ar": "سنرسل كود الدخول في رسالة SMS إلى الرقم ",
+        "en": "We will send your sign-in code by SMS to ",
         "placeholders": [],
         "plural": false
     },
     "sendCodeSubtitleSuffix": {
-        "ar": " وسنرد عليك بكود الدخول.",
-        "en": " and we will reply with your sign-in code.",
+        "ar": ".",
+        "en": ".",
         "placeholders": [],
         "plural": false
     },
     "sendCodeTitle": {
-        "ar": "أرسل الكود من واتساب",
-        "en": "Send the code on WhatsApp",
+        "ar": "إرسال كود الدخول عبر SMS",
+        "en": "Send the code by SMS",
         "placeholders": [],
         "plural": false
     },
@@ -3141,8 +3141,8 @@
         "plural": false
     },
     "signOutConfirmBody": {
-        "ar": "ستحتاج إلى كود واتساب للدخول مرة أخرى.",
-        "en": "You will need a WhatsApp code to sign in again.",
+        "ar": "ستحتاج إلى كود SMS للدخول مرة أخرى.",
+        "en": "You will need an SMS code to sign in again.",
         "placeholders": [],
         "plural": false
     },

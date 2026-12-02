@@ -5,6 +5,7 @@ namespace App\Services\Otp;
 use App\Support\Phone;
 use Exception;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Sends OTPs through SMS Misr's approved template API.
@@ -46,6 +47,16 @@ class SmsMisrService
 
         if (! $response->successful() || $code !== (string) $config['success_code']) {
             throw new Exception("SMS Misr refused the message (HTTP {$response->status()}, code {$code}).");
+        }
+
+        // In SMS Misr test mode (environment=2) messages aren't delivered to handsets,
+        // so log the text locally so developers can read the OTP during testing.
+        if ((int) $config['environment'] === 2) {
+            Log::info('SMS Misr test message', [
+                'mobile' => Phone::toInternational($phone),
+                'sms_id' => $response->json('SMSID'),
+                'otp' => $otp,
+            ]);
         }
     }
 }

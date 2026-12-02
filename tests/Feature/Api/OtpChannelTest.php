@@ -11,6 +11,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class OtpChannelTest extends TestCase
@@ -22,10 +23,12 @@ class OtpChannelTest extends TestCase
         parent::setUp();
 
         config([
-            'otp.sms_misr.url' => 'https://smsmisr.test/api/SMS/',
+            'otp.sms_misr.url' => 'https://smsmisr.test/api/OTP/',
             'otp.sms_misr.username' => 'user',
             'otp.sms_misr.password' => 'pass',
             'otp.sms_misr.sender' => 'MAQAM',
+            'otp.sms_misr.template' => 'template-token',
+            'otp.sms_misr.success_code' => '4901',
             'services.senderbot.url' => null,
             'services.senderbot.token' => null,
         ]);
@@ -47,7 +50,7 @@ class OtpChannelTest extends TestCase
     {
         $otp = null;
         Http::assertSent(function (Request $r) use (&$otp) {
-            if (str_contains($r->url(), 'smsmisr.test') && preg_match('/\b(\d{6})\b/', $r['message'], $m)) {
+            if (str_contains($r->url(), 'smsmisr.test') && preg_match('/\b(\d{6})\b/', $r['otp'], $m)) {
                 $otp = $m[1];
             }
 
@@ -66,7 +69,7 @@ class OtpChannelTest extends TestCase
     public function test_sms_channel_texts_the_code_directly_and_signs_up(): void
     {
         $this->useChannel('sms');
-        Http::fake(['smsmisr.test/*' => Http::response(['code' => '1901'])]);
+        Http::fake(['smsmisr.test/*' => Http::response(['code' => '4901'])]);
 
         $start = $this->postJson('/api/v1/auth/otp/start', ['phone' => '+20 101 234 5678', 'full_name' => 'أحمد'])
             ->assertOk()
@@ -89,7 +92,7 @@ class OtpChannelTest extends TestCase
     public function test_forgotten_password_over_sms_allows_setting_a_new_one(): void
     {
         $this->useChannel('sms');
-        Http::fake(['smsmisr.test/*' => Http::response(['code' => '1901'])]);
+        Http::fake(['smsmisr.test/*' => Http::response(['code' => '4901'])]);
         $user = User::create([
             'full_name' => 'أحمد', 'phone_number' => '01012345678', 'email' => 'a@example.com',
             'password' => Hash::make('old-password'), 'role' => 'customer', 'is_active' => true,
@@ -106,10 +109,51 @@ class OtpChannelTest extends TestCase
         $this->assertTrue(Hash::check('new-password', $user->fresh()->password));
     }
 
+    public function test_phone_change_over_sms_verifies_the_new_number(): void
+    {
+        $this->useChannel('sms');
+        Http::fake(['smsmisr.test/*' => Http::response(['code' => '4901'])]);
+
+        $user = User::create([
+            'full_name' => 'أحمد', 'phone_number' => '01012345678', 'email' => '01012345678@customer.maqam-eg.com',
+            'password' => Hash::make('secret-pass'), 'role' => 'customer', 'is_active' => true,
+        ]);
+        Sanctum::actingAs($user, ['app']);
+
+        // Older builds without any_channel stay on WhatsApp and do not send an SMS
+        $this->postJson('/api/v1/user/phone/start', ['phone' => '01212345678'])
+            ->assertStatus(503)->assertJsonPath('error_code', 'WHATSAPP_UNAVAILABLE');
+        Http::assertNothingSent();
+
+        // Current builds send any_channel=true and receive the OTP over SMS
+        $start = $this->postJson('/api/v1/user/phone/start', ['phone' => '01212345678', 'any_channel' => true])
+            ->assertOk()
+            ->assertJsonPath('data.channel', 'sms')
+            ->assertJsonPath('data.otp_sent', true)
+            ->json('data');
+
+        Http::assertSent(fn (Request $r) => $r['mobile'] === '201212345678' && $r['sender'] === 'MAQAM');
+
+        $otp = $this->sentOtp();
+
+        // A phone-change SMS challenge cannot be used to sign in
+        $this->postJson('/api/v1/auth/otp/verify', ['challenge_id' => $start['challenge_id'], 'otp' => $otp, 'device_name' => 'Pixel'])
+            ->assertStatus(410);
+
+        $this->postJson('/api/v1/user/phone/verify', ['challenge_id' => $start['challenge_id'], 'otp' => $otp])
+            ->assertOk()
+            ->assertJsonPath('data.phone_number', '01212345678');
+
+        $fresh = $user->fresh();
+        $this->assertSame('01212345678', $fresh->phone_number);
+        $this->assertSame('01212345678@customer.maqam-eg.com', $fresh->email);
+        $this->assertNotNull($fresh->phone_verified_at);
+    }
+
     public function test_sms_codes_are_limited_to_one_per_minute_per_number(): void
     {
         $this->useChannel('sms');
-        Http::fake(['smsmisr.test/*' => Http::response(['code' => '1901'])]);
+        Http::fake(['smsmisr.test/*' => Http::response(['code' => '4901'])]);
 
         $this->postJson('/api/v1/auth/otp/start', ['phone' => '01012345678'])->assertOk();
         $this->postJson('/api/v1/auth/otp/start', ['phone' => '01012345678'])

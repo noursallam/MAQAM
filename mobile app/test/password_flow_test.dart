@@ -36,7 +36,7 @@ void main() {
 
     await _enterPhone(tester);
     // No password on this number yet, so it goes to WhatsApp.
-    expect(find.text('أرسل الكود من واتساب'), findsOneWidget);
+    expect(find.text('إرسال كود الدخول عبر SMS'), findsOneWidget);
     await _passWhatsapp(tester);
 
     expect(find.text('أكمل بياناتك'), findsOneWidget);

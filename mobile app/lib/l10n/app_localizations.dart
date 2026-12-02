@@ -143,7 +143,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginNoSpam.
   ///
   /// In ar, this message translates to:
-  /// **'لن نرسل لك أي رسالة قبل أن تراسلنا أنت أولاً.'**
+  /// **'نستخدم رقمك لإرسال كود التحقق في رسالة SMS فقط، دون رسائل مزعجة.'**
   String get loginNoSpam;
 
   /// No description provided for @loginPhoneRequired.
@@ -239,19 +239,19 @@ abstract class AppLocalizations {
   /// No description provided for @sendCodeTitle.
   ///
   /// In ar, this message translates to:
-  /// **'أرسل الكود من واتساب'**
+  /// **'إرسال كود الدخول عبر SMS'**
   String get sendCodeTitle;
 
   /// No description provided for @sendCodeSubtitlePrefix.
   ///
   /// In ar, this message translates to:
-  /// **'أرسله من الرقم '**
+  /// **'سنرسل كود الدخول في رسالة SMS إلى الرقم '**
   String get sendCodeSubtitlePrefix;
 
   /// No description provided for @sendCodeSubtitleSuffix.
   ///
   /// In ar, this message translates to:
-  /// **' وسنرد عليك بكود الدخول.'**
+  /// **'.'**
   String get sendCodeSubtitleSuffix;
 
   /// No description provided for @sendCodeLabel.
@@ -341,7 +341,7 @@ abstract class AppLocalizations {
   /// No description provided for @otpSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'وصلتنا رسالتك، وأرسلنا لك الكود على واتساب.'**
+  /// **'أرسلنا لك كود الدخول في رسالة SMS.'**
   String get otpSubtitle;
 
   /// No description provided for @otpSubtitleSms.
@@ -377,7 +377,7 @@ abstract class AppLocalizations {
   /// No description provided for @otpNotReceivedPrefix.
   ///
   /// In ar, this message translates to:
-  /// **'لم يصلك الكود؟ تأكد أنك أرسلت من نفس الرقم، ثم '**
+  /// **'لم يصلك الكود؟ انتظر دقيقة، ثم '**
   String get otpNotReceivedPrefix;
 
   /// No description provided for @otpNotReceivedPrefixSms.
@@ -443,7 +443,7 @@ abstract class AppLocalizations {
   /// No description provided for @biometricSetupPoint3.
   ///
   /// In ar, this message translates to:
-  /// **'الدخول بكود واتساب يبقى متاحاً دائماً'**
+  /// **'الدخول بكود SMS يبقى متاحاً دائماً'**
   String get biometricSetupPoint3;
 
   /// No description provided for @biometricSetupNotNow.
@@ -887,7 +887,7 @@ abstract class AppLocalizations {
   /// No description provided for @signOutConfirmBody.
   ///
   /// In ar, this message translates to:
-  /// **'ستحتاج إلى كود واتساب للدخول مرة أخرى.'**
+  /// **'ستحتاج إلى كود SMS للدخول مرة أخرى.'**
   String get signOutConfirmBody;
 
   /// No description provided for @cancel.
@@ -1013,13 +1013,13 @@ abstract class AppLocalizations {
   /// No description provided for @onboarding5Body.
   ///
   /// In ar, this message translates to:
-  /// **'سجّل برقم جوالك وأكّده برسالة واتساب، ثم افتح التطبيق ببصمتك أو وجهك.'**
+  /// **'سجّل برقم جوالك وأكّده برسالة SMS، ثم افتح التطبيق ببصمتك أو وجهك.'**
   String get onboarding5Body;
 
   /// No description provided for @onboarding5ChipA.
   ///
   /// In ar, this message translates to:
-  /// **'واتساب'**
+  /// **'رسالة SMS'**
   String get onboarding5ChipA;
 
   /// No description provided for @onboarding5ChipB.
@@ -1961,7 +1961,7 @@ abstract class AppLocalizations {
   /// No description provided for @pinBlocked.
   ///
   /// In ar, this message translates to:
-  /// **'تم إيقاف الرمز بعد محاولات خاطئة كثيرة. ادخل بكود واتساب.'**
+  /// **'تم إيقاف الرمز بعد محاولات خاطئة كثيرة. ادخل بكود SMS.'**
   String get pinBlocked;
 
   /// No description provided for @pinDelete.
@@ -2477,7 +2477,7 @@ abstract class AppLocalizations {
   /// No description provided for @changePhoneSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'اكتب رقمك الجديد. سنطلب منك إرسال كود من الرقم الجديد على واتساب لإثبات ملكيته.'**
+  /// **'اكتب رقمك الجديد. سنرسل إليه كود تحقق في رسالة SMS لإثبات ملكيته.'**
   String get changePhoneSubtitle;
 
   /// No description provided for @changePhoneLabel.

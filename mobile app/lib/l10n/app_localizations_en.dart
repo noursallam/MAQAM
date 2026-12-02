@@ -22,7 +22,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginTitle => 'Sign in';
 
   @override
-  String get loginSubtitle => 'Enter your mobile number to sign in with your password.';
+  String get loginSubtitle =>
+      'Enter your mobile number to sign in with your password.';
 
   @override
   String get loginPhoneLabel => 'Mobile number';
@@ -32,7 +33,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginNoSpam =>
-      'We will never message you before you message us first.';
+      'We only use your number to send a verification SMS, never spam.';
 
   @override
   String get loginPhoneRequired => 'Enter your mobile number.';
@@ -85,14 +86,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get sendCodeTitle => 'Send the code on WhatsApp';
+  String get sendCodeTitle => 'Send the code by SMS';
 
   @override
-  String get sendCodeSubtitlePrefix => 'Send it from ';
+  String get sendCodeSubtitlePrefix =>
+      'We will send your sign-in code by SMS to ';
 
   @override
-  String get sendCodeSubtitleSuffix =>
-      ' and we will reply with your sign-in code.';
+  String get sendCodeSubtitleSuffix => '.';
 
   @override
   String get sendCodeLabel => 'Confirmation code';
@@ -141,8 +142,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get otpTitle => 'Enter the sign-in code';
 
   @override
-  String get otpSubtitle =>
-      'We got your message and sent the code to you on WhatsApp.';
+  String get otpSubtitle => 'We texted your sign-in code to you by SMS.';
 
   @override
   String get otpSubtitleSms => 'We texted your sign-in code to you by SMS.';
@@ -161,10 +161,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get otpNotReceivedPrefix =>
-      'Didn\'t get the code? Make sure you sent from the same number, then ';
+      'Didn\'t get the code? Wait a minute, then ';
 
   @override
-  String get otpNotReceivedPrefixSms => 'Didn\'t get the code? Wait a minute, then ';
+  String get otpNotReceivedPrefixSms =>
+      'Didn\'t get the code? Wait a minute, then ';
 
   @override
   String get otpDoNotShare =>
@@ -199,7 +200,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get biometricSetupPoint3 =>
-      'Signing in with a WhatsApp code is always available';
+      'Signing in with an SMS code is always available';
 
   @override
   String get biometricSetupNotNow => 'Not now';
@@ -443,7 +444,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutConfirmBody =>
-      'You will need a WhatsApp code to sign in again.';
+      'You will need an SMS code to sign in again.';
 
   @override
   String get cancel => 'Cancel';
@@ -513,10 +514,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboarding5Body =>
-      'Sign in with your mobile number, confirm it on WhatsApp, then unlock with your fingerprint or face.';
+      'Sign in with your mobile number, confirm it by SMS, then unlock with your fingerprint or face.';
 
   @override
-  String get onboarding5ChipA => 'WhatsApp';
+  String get onboarding5ChipA => 'SMS';
 
   @override
   String get onboarding5ChipB => 'Fingerprint or face';
@@ -543,13 +544,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordSubmit => 'Sign in';
 
   @override
-  String get passwordForgot => 'Forgot your password? Sign in with a verification code';
+  String get passwordForgot =>
+      'Forgot your password? Sign in with a verification code';
 
   @override
   String get setupTitle => 'Complete your details';
 
   @override
-  String get setupSubtitle => 'Choose a name and a password to sign in with next time.';
+  String get setupSubtitle =>
+      'Choose a name and a password to sign in with next time.';
 
   @override
   String get setupNameLabel => 'Full name';
@@ -643,7 +646,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupLater => 'Later';
 
   @override
-  String get setupNote => 'If you forget your password you can always sign in with a code sent to your number.';
+  String get setupNote =>
+      'If you forget your password you can always sign in with a code sent to your number.';
 
   @override
   String get resetTitle => 'New password';
@@ -1031,7 +1035,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinBlocked =>
-      'The PIN was blocked after too many wrong attempts. Sign in with a WhatsApp code.';
+      'The PIN was blocked after too many wrong attempts. Sign in with an SMS code.';
 
   @override
   String get pinDelete => 'Delete digit';
@@ -1315,7 +1319,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changePhoneSubtitle =>
-      'Enter your new number. You will send a code from it on WhatsApp to prove it is yours.';
+      'Enter your new number. We will send a verification code to it by SMS to prove it is yours.';
 
   @override
   String get changePhoneLabel => 'New phone number';
