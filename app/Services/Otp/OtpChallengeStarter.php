@@ -69,8 +69,8 @@ class OtpChallengeStarter
         $minutes = (int) config('otp.sms.otp_minutes', 5);
 
         try {
-            $challenge = $this->otp->startDirect($phone, $meta, function (string $otp, int $minutes) use ($phone) {
-                $this->sms->send($phone, __('api.auth.sms_otp_message', ['otp' => $otp, 'minutes' => $minutes]));
+            $challenge = $this->otp->startDirect($phone, $meta, function (string $otp) use ($phone) {
+                $this->sms->send($phone, $otp);
             }, $minutes);
         } catch (Throwable $e) {
             Cache::forget('otp_sms_cooldown:'.$phone);

@@ -983,7 +983,7 @@ return [
         'security' => 'Security',
         'otp_whatsapp' => 'WhatsApp (customer sends us a code first)',
         'otp_sms' => 'SMS (sent directly via SMS Misr)',
-        'otp_sms_not_configured' => 'SMS Misr is not configured on the server (SMS_MISR_USERNAME, SMS_MISR_PASSWORD, SMS_MISR_SENDER). Codes will fail until it is.',
+        'otp_sms_not_configured' => 'SMS Misr is not configured on the server (SMS_MISR_USERNAME, SMS_MISR_PASSWORD, SMS_MISR_SENDER, SMS_MISR_TEMPLATE). Codes will fail until it is.',
         'inventory' => 'Inventory',
         'save' => 'Save settings',
         'rbac_title' => 'Admins & RBAC',

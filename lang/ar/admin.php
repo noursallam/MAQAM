@@ -986,7 +986,7 @@ return [
         'security' => 'الأمان',
         'otp_whatsapp' => 'واتساب (العميل يرسل لنا كوداً أولاً)',
         'otp_sms' => 'رسالة SMS (ترسل مباشرة عبر SMS Misr)',
-        'otp_sms_not_configured' => 'خدمة SMS Misr غير مضبوطة على السيرفر (SMS_MISR_USERNAME و SMS_MISR_PASSWORD و SMS_MISR_SENDER). لن تصل الأكواد حتى يتم ضبطها.',
+        'otp_sms_not_configured' => 'خدمة SMS Misr غير مضبوطة على السيرفر (SMS_MISR_USERNAME و SMS_MISR_PASSWORD و SMS_MISR_SENDER و SMS_MISR_TEMPLATE). لن تصل الأكواد حتى يتم ضبطها.',
         'inventory' => 'المخزون',
         'save' => 'حفظ الإعدادات',
         'rbac_title' => 'صلاحيات الفريق',
