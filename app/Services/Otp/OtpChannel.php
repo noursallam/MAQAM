@@ -16,6 +16,6 @@ class OtpChannel
     {
         $channel = (string) (SystemSetting::getValue('otp_channel') ?: config('otp.channel'));
 
-        return in_array($channel, config('otp.channels'), true) ? $channel : self::WHATSAPP;
+        return in_array($channel, config('otp.channels'), true) ? $channel : self::SMS;
     }
 }

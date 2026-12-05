@@ -31,9 +31,20 @@ class OtpChallengeStarter
      */
     public function start(string $phone, array $meta, ?string $channel = null): array
     {
-        return ($channel ?? OtpChannel::current()) === OtpChannel::SMS
-            ? $this->startSms($phone, $meta)
+        $resolved = $channel ?? OtpChannel::current();
+        $provider = $this->provider($resolved);
+
+        return $provider !== null
+            ? $this->startDirect($resolved, $provider, $phone, $meta)
             : $this->startWhatsApp($phone, $meta);
+    }
+
+    public function provider(string $channel): ?OtpProvider
+    {
+        return match ($channel) {
+            OtpChannel::SMS => $this->sms,
+            default => null,
+        };
     }
 
     private function startWhatsApp(string $phone, array $meta): array
@@ -59,29 +70,30 @@ class OtpChallengeStarter
         ];
     }
 
-    private function startSms(string $phone, array $meta): array
+    private function startDirect(string $channel, OtpProvider $provider, string $phone, array $meta): array
     {
-        // Each text costs money and lands on someone's phone: one per number per minute
-        if (! Cache::add('otp_sms_cooldown:'.$phone, true, self::SMS_COOLDOWN_SECONDS)) {
+        $cooldownKey = "otp_{$channel}_cooldown:{$phone}";
+
+        if (! Cache::add($cooldownKey, true, self::SMS_COOLDOWN_SECONDS)) {
             throw new ApiException('OTP_TOO_SOON', __('api.auth.otp_too_soon', ['seconds' => self::SMS_COOLDOWN_SECONDS]), 429);
         }
 
         $minutes = (int) config('otp.sms.otp_minutes', 5);
 
         try {
-            $challenge = $this->otp->startDirect($phone, $meta, function (string $otp) use ($phone) {
-                $this->sms->send($phone, $otp);
+            $challenge = $this->otp->startDirect($phone, $meta, function (string $otp, int $ttl) use ($provider, $phone) {
+                $provider->send($phone, $otp, $ttl);
             }, $minutes);
         } catch (Throwable $e) {
-            Cache::forget('otp_sms_cooldown:'.$phone);
-            Log::warning('SMS OTP not sent', ['error' => $e->getMessage()]);
+            Cache::forget($cooldownKey);
+            Log::warning('OTP not sent', ['channel' => $channel, 'error' => $e->getMessage()]);
             report($e);
 
-            throw new ApiException('SMS_UNAVAILABLE', __('api.auth.sms_unavailable'), 503);
+            throw new ApiException(strtoupper($channel).'_UNAVAILABLE', __('api.auth.sms_unavailable'), 503);
         }
 
         return [
-            'channel' => OtpChannel::SMS,
+            'channel' => $channel,
             'challenge_id' => $challenge['id'],
             'code' => null,
             'whatsapp_number' => null,

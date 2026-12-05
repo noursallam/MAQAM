@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Store;
 
+use App\Exceptions\ApiException;
 use App\Support\Phone;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Rank;
 use App\Models\User;
+use App\Services\Otp\OtpChallengeStarter;
+use App\Services\Otp\OtpChannel;
 use App\Services\Store\CartService;
 use App\Services\WhatsApp\WhatsAppOtpService;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +25,8 @@ class CustomerAuthController extends Controller
 {
     public function __construct(
         protected CartService $cartService,
-        protected WhatsAppOtpService $whatsAppOtp
+        protected WhatsAppOtpService $whatsAppOtp,
+        protected OtpChallengeStarter $otpStarter
     ) {}
 
     public function showLogin(): View|RedirectResponse
@@ -31,7 +35,9 @@ class CustomerAuthController extends Controller
             return redirect()->route('store.profile');
         }
 
-        return view('store.auth.login');
+        return view('store.auth.login', [
+            'otpChannel' => OtpChannel::current(),
+        ]);
     }
 
     public function login(Request $request): RedirectResponse
@@ -55,16 +61,19 @@ class CustomerAuthController extends Controller
 
         $this->ensureActive($user);
 
-        // No password: the customer proves the number by messaging us on WhatsApp first
         if (empty($validated['password'])) {
-            if (! $this->whatsAppOtp->businessNumber()) {
+            try {
+                $started = $this->otpStarter->start($user->phone_number, ['purpose' => 'store_login']);
+            } catch (ApiException $e) {
                 throw ValidationException::withMessages([
-                    'phone' => __('store.auth.wa_unavailable'),
+                    'phone' => $e->getMessage(),
                 ]);
             }
 
-            $challenge = $this->whatsAppOtp->start($user->phone_number);
-            session(['whatsapp_otp_id' => $challenge['id']]);
+            session([
+                'whatsapp_otp_id' => $started['challenge_id'],
+                'otp_channel' => $started['channel'],
+            ]);
 
             return redirect()->route('store.login.whatsapp');
         }
@@ -81,13 +90,20 @@ class CustomerAuthController extends Controller
     public function showWhatsApp(): View|RedirectResponse
     {
         $challenge = $this->whatsAppOtp->find(session('whatsapp_otp_id'));
-        $businessNumber = $this->whatsAppOtp->businessNumber();
 
-        if (! $challenge || ! $businessNumber) {
+        if (! $challenge) {
+            return redirect()->route('store.login')->withErrors(['phone' => __('store.auth.wa_expired')]);
+        }
+
+        $channel = session('otp_channel', $challenge['code'] === null ? OtpChannel::SMS : OtpChannel::WHATSAPP);
+        $businessNumber = $channel === OtpChannel::WHATSAPP ? $this->whatsAppOtp->businessNumber() : null;
+
+        if ($channel === OtpChannel::WHATSAPP && ! $businessNumber) {
             return redirect()->route('store.login')->withErrors(['phone' => __('store.auth.wa_expired')]);
         }
 
         return view('store.auth.whatsapp', [
+            'channel' => $channel,
             'code' => $challenge['code'],
             'businessNumber' => $businessNumber,
             'otpSent' => $challenge['otp_hash'] !== null,
@@ -133,6 +149,7 @@ class CustomerAuthController extends Controller
         }
 
         $user->forceFill(['phone_verified_at' => $user->phone_verified_at ?? now()])->save();
+        session()->forget(['whatsapp_otp_id', 'otp_channel']);
 
         return $this->completeLogin($user);
     }

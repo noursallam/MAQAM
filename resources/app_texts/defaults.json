@@ -1953,8 +1953,8 @@
         "plural": false
     },
     "otpNotReceivedPrefix": {
-        "ar": "لم يصلك الكود؟ انتظر دقيقة، ثم ",
-        "en": "Didn't get the code? Wait a minute, then ",
+        "ar": "لم يصلك الكود؟ تأكد أنك أرسلت من نفس الرقم، ثم ",
+        "en": "Didn't get the code? Make sure you sent from the same number, then ",
         "placeholders": [],
         "plural": false
     },
@@ -1971,8 +1971,8 @@
         "plural": false
     },
     "otpSubtitle": {
-        "ar": "أرسلنا لك كود الدخول في رسالة SMS.",
-        "en": "We texted your sign-in code to you by SMS.",
+        "ar": "وصلتنا رسالتك، وأرسلنا لك الكود على واتساب.",
+        "en": "We got your message and sent the code to you on WhatsApp.",
         "placeholders": [],
         "plural": false
     },
@@ -2989,20 +2989,20 @@
         "plural": false
     },
     "sendCodeSubtitlePrefix": {
-        "ar": "سنرسل كود الدخول في رسالة SMS إلى الرقم ",
-        "en": "We will send your sign-in code by SMS to ",
+        "ar": "أرسله من الرقم ",
+        "en": "Send it from ",
         "placeholders": [],
         "plural": false
     },
     "sendCodeSubtitleSuffix": {
-        "ar": ".",
-        "en": ".",
+        "ar": " وسنرد عليك بكود الدخول.",
+        "en": " and we will reply with your sign-in code.",
         "placeholders": [],
         "plural": false
     },
     "sendCodeTitle": {
-        "ar": "إرسال كود الدخول عبر SMS",
-        "en": "Send the code by SMS",
+        "ar": "أرسل الكود من واتساب",
+        "en": "Send the code on WhatsApp",
         "placeholders": [],
         "plural": false
     },

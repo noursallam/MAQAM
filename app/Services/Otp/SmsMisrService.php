@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Sends OTPs through SMS Misr's approved template API.
  */
-class SmsMisrService
+class SmsMisrService implements OtpProvider
 {
     public function isConfigured(): bool
     {
@@ -25,7 +25,7 @@ class SmsMisrService
     /**
      * @throws Exception when the gateway is not configured or refuses the message
      */
-    public function send(string $phone, string $otp): void
+    public function send(string $phone, string $otp, int $minutes = 5): void
     {
         if (! $this->isConfigured()) {
             throw new Exception('SMS Misr is not configured (SMS_MISR_USERNAME / SMS_MISR_PASSWORD / SMS_MISR_SENDER / SMS_MISR_TEMPLATE).');

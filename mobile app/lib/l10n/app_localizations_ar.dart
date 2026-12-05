@@ -84,14 +84,13 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get sendCodeTitle => 'إرسال كود الدخول عبر SMS';
+  String get sendCodeTitle => 'أرسل الكود من واتساب';
 
   @override
-  String get sendCodeSubtitlePrefix =>
-      'سنرسل كود الدخول في رسالة SMS إلى الرقم ';
+  String get sendCodeSubtitlePrefix => 'أرسله من الرقم ';
 
   @override
-  String get sendCodeSubtitleSuffix => '.';
+  String get sendCodeSubtitleSuffix => ' وسنرد عليك بكود الدخول.';
 
   @override
   String get sendCodeLabel => 'كود التأكيد';
@@ -139,7 +138,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get otpTitle => 'أدخل كود الدخول';
 
   @override
-  String get otpSubtitle => 'أرسلنا لك كود الدخول في رسالة SMS.';
+  String get otpSubtitle => 'وصلتنا رسالتك، وأرسلنا لك الكود على واتساب.';
 
   @override
   String get otpSubtitleSms => 'أرسلنا لك كود الدخول في رسالة SMS.';
@@ -157,7 +156,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get otpSubmit => 'دخول';
 
   @override
-  String get otpNotReceivedPrefix => 'لم يصلك الكود؟ انتظر دقيقة، ثم ';
+  String get otpNotReceivedPrefix =>
+      'لم يصلك الكود؟ تأكد أنك أرسلت من نفس الرقم، ثم ';
 
   @override
   String get otpNotReceivedPrefixSms => 'لم يصلك الكود؟ انتظر دقيقة، ثم ';

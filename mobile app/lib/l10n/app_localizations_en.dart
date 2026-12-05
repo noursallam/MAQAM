@@ -86,14 +86,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get sendCodeTitle => 'Send the code by SMS';
+  String get sendCodeTitle => 'Send the code on WhatsApp';
 
   @override
-  String get sendCodeSubtitlePrefix =>
-      'We will send your sign-in code by SMS to ';
+  String get sendCodeSubtitlePrefix => 'Send it from ';
 
   @override
-  String get sendCodeSubtitleSuffix => '.';
+  String get sendCodeSubtitleSuffix =>
+      ' and we will reply with your sign-in code.';
 
   @override
   String get sendCodeLabel => 'Confirmation code';
@@ -142,7 +142,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get otpTitle => 'Enter the sign-in code';
 
   @override
-  String get otpSubtitle => 'We texted your sign-in code to you by SMS.';
+  String get otpSubtitle =>
+      'We got your message and sent the code to you on WhatsApp.';
 
   @override
   String get otpSubtitleSms => 'We texted your sign-in code to you by SMS.';
@@ -161,7 +162,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get otpNotReceivedPrefix =>
-      'Didn\'t get the code? Wait a minute, then ';
+      'Didn\'t get the code? Make sure you sent from the same number, then ';
 
   @override
   String get otpNotReceivedPrefixSms =>

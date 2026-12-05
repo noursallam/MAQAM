@@ -60,10 +60,10 @@ class OtpChannelTest extends TestCase
         return $otp;
     }
 
-    public function test_whatsapp_is_the_default_channel(): void
+    public function test_sms_is_the_default_channel(): void
     {
         $this->postJson('/api/v1/auth/methods', ['phone' => '01012345678'])
-            ->assertOk()->assertJsonPath('data.otp_channel', 'whatsapp');
+            ->assertOk()->assertJsonPath('data.otp_channel', 'sms');
     }
 
     public function test_sms_channel_texts_the_code_directly_and_signs_up(): void
@@ -201,5 +201,47 @@ class OtpChannelTest extends TestCase
 
         $this->actingAs($admin)->put('/admin/settings', ['settings' => ['otp_channel' => 'sms']])->assertRedirect();
         $this->postJson('/api/v1/auth/methods', ['phone' => '01012345678'])->assertJsonPath('data.otp_channel', 'sms');
+
+        $this->actingAs($admin)->put('/admin/settings', ['settings' => ['otp_channel' => 'whatsapp']])->assertRedirect();
+        $this->postJson('/api/v1/auth/methods', ['phone' => '01012345678'])->assertJsonPath('data.otp_channel', 'whatsapp');
+    }
+
+    public function test_web_store_passwordless_login_follows_selected_channel_and_wording(): void
+    {
+        $user = User::create([
+            'full_name' => 'أحمد', 'phone_number' => '01012345678', 'email' => 'a@example.com',
+            'password' => Hash::make('secret-pass'), 'role' => 'customer', 'is_active' => true,
+        ]);
+
+        $this->useChannel('sms');
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee(__('store.auth.login_lead_sms'))
+            ->assertSee(__('store.auth.password_optional_sms'));
+
+        Http::fake(['smsmisr.test/*' => Http::response(['code' => '4901'])]);
+
+        $this->post('/login', ['phone' => '01012345678'])
+            ->assertRedirect(route('store.login.whatsapp'));
+
+        $this->get(route('store.login.whatsapp'))
+            ->assertOk()
+            ->assertSee(__('store.auth.sms_heading'))
+            ->assertSee(__('store.auth.sms_otp_lead'));
+
+        $this->post(route('store.login.whatsapp.verify'), ['otp' => $this->sentOtp()])
+            ->assertRedirect(route('store.profile'));
+
+        $this->assertAuthenticatedAs($user);
+        $this->post('/logout');
+
+        $this->useChannel('whatsapp');
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee(__('store.auth.login_lead'))
+            ->assertSee(__('store.auth.password_optional'));
+
+        $this->post('/login', ['phone' => '01012345678'])
+            ->assertSessionHasErrors('phone');
     }
 }

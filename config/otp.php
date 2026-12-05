@@ -19,9 +19,9 @@ return [
     |
     */
 
-    'channel' => env('OTP_CHANNEL', 'whatsapp'),
+    'channel' => env('OTP_CHANNEL', 'sms'),
 
-    'channels' => ['whatsapp', 'sms'],
+    'channels' => ['sms', 'whatsapp'],
 
     'sms' => [
         // Minutes an SMS code stays valid
