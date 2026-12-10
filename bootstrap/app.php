@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'payment/kashier/webhook',
             'api/webhooks/kashier',
+            'api/webhooks/wazinder',
         ]);
         $middleware->web(append: [
             \App\Http\Middleware\SetWebLocale::class,

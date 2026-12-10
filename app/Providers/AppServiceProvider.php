@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Services\WhatsApp\SenderBotService;
+use App\Services\WhatsApp\WazinderService;
+use App\Services\WhatsApp\WhatsAppGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -14,7 +17,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(WhatsAppGateway::class, fn ($app) => $app->make(
+            config('services.whatsapp.provider') === 'wazinder' ? WazinderService::class : SenderBotService::class
+        ));
     }
 
     /**

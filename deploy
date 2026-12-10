@@ -61,6 +61,14 @@ SENDER_BOT_SESSION=maqam
   "Senderbot: send message failed ... Session not found" → re-pair from Admin > WhatsApp.
 - The session name actually in use is stored in Admin > Settings > whatsapp > senderbot_session_id.
 
+### Wazinder (replaces Senderbot when WHATSAPP_PROVIDER=wazinder)
+1. In https://wazinder.tadreebcamp.com link the number under the name `maqam` (scan the QR).
+2. Settings > Webhooks > inbound URL: https://maqam-eg.com/api/webhooks/wazinder
+3. Create an API key, then on the server run `php artisan whatsapp:use-wazinder`
+   (asks for the key, the signing secret and the number; checks the number before switching).
+- Back to Senderbot: WHATSAPP_PROVIDER=senderbot, then php artisan config:clear.
+- Symptom of a wrong signing secret in storage/logs/laravel.log: "Wazinder: webhook rejected".
+
 ### Firebase (push)
 - Service account JSON at storage/app/private/firebase/service-account.json (or FIREBASE_CREDENTIALS=path)
 - FIREBASE_WEB_* keys for browser notifications on the website.

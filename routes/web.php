@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\RiskController;
 use App\Http\Controllers\Admin\ScanController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\WhatsAppController;
+use App\Http\Controllers\WazinderWebhookController;
 use App\Http\Controllers\Store\CartController;
 use App\Http\Controllers\Store\ChatController;
 use App\Http\Controllers\Store\CheckoutController;
@@ -91,6 +92,9 @@ Route::get('/payment/kashier/callback', [KashierPaymentController::class, 'callb
 Route::get('/payment/kashier/callback/app', [KashierPaymentController::class, 'appCallback'])->name('payment.kashier.callback.app');
 Route::post('/payment/kashier/webhook', [KashierPaymentController::class, 'webhook'])->name('payment.kashier.webhook');
 Route::post('/api/webhooks/kashier', [KashierPaymentController::class, 'webhook'])->name('api.webhooks.kashier');
+
+// Incoming WhatsApp messages from Wazinder (signature is checked inside)
+Route::post('/api/webhooks/wazinder', WazinderWebhookController::class)->name('api.webhooks.wazinder');
 
 // Customer Authentication
 Route::middleware('guest')->group(function () {

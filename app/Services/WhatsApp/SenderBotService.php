@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use App\Models\SystemSetting;
 
-class SenderBotService
+class SenderBotService implements WhatsAppGateway
 {
     /** Overrides the session name from `.env` once the panel has had to move to a fresh one. */
     public const SESSION_SETTING = 'senderbot_session_id';

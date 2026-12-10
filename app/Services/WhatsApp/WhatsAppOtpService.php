@@ -21,7 +21,7 @@ class WhatsAppOtpService
     private const MAX_ATTEMPTS = 5;
 
     public function __construct(
-        protected SenderBotService $senderBot
+        protected WhatsAppGateway $whatsApp
     ) {}
 
     /**
@@ -109,14 +109,14 @@ class WhatsAppOtpService
             // A minute of slack for clock drift between us and WhatsApp
             $since = ($challenge['started_at'] ?? $challenge['expires_at'] - self::CHALLENGE_MINUTES * 60) - 60;
 
-            if (! $this->senderBot->hasIncomingText($challenge['phone'], $challenge['code'], $since)) {
+            if (! $this->whatsApp->hasIncomingText($challenge['phone'], $challenge['code'], $since)) {
                 return false;
             }
 
             $otp = (string) random_int(100000, 999999);
 
             // Always to the number being verified: receiving this is what proves ownership
-            $this->senderBot->sendText(
+            $this->whatsApp->sendText(
                 $challenge['phone'],
                 __('store.auth.wa_otp_message', ['otp' => $otp, 'minutes' => self::OTP_MINUTES])
             );
@@ -165,8 +165,8 @@ class WhatsAppOtpService
     public function businessNumber(): ?string
     {
         try {
-            return Cache::remember('senderbot.linked_phone', now()->addMinutes(10), function () {
-                $status = $this->senderBot->status();
+            return Cache::remember('whatsapp.linked_phone', now()->addMinutes(10), function () {
+                $status = $this->whatsApp->status();
 
                 // Don't cache "not linked" so a fresh pairing is picked up immediately
                 return $status['connected'] && $status['phone']

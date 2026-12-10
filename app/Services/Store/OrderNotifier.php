@@ -5,7 +5,7 @@ namespace App\Services\Store;
 use App\Support\Phone;
 use App\Models\Order;
 use App\Services\NotificationService;
-use App\Services\WhatsApp\SenderBotService;
+use App\Services\WhatsApp\WhatsAppGateway;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -24,7 +24,7 @@ class OrderNotifier
 
     public function __construct(
         protected NotificationService $notifications,
-        protected SenderBotService $whatsApp,
+        protected WhatsAppGateway $whatsApp,
     ) {}
 
     /**
@@ -92,7 +92,7 @@ class OrderNotifier
             // Only real mobile numbers; staff and developer accounts have none
             $skip = match (true) {
                 ! $order => 'order not found',
-                ! $this->whatsApp->isConfigured() => 'Senderbot not configured',
+                ! $this->whatsApp->isConfigured() => 'WhatsApp not configured',
                 ! Phone::isValid($phone) => 'customer has no Egyptian mobile number',
                 default => null,
             };

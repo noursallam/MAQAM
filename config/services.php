@@ -63,6 +63,21 @@ return [
         'email' => env('GEOCODING_EMAIL'),
     ],
 
+    'whatsapp' => [
+        // 'senderbot' or 'wazinder'
+        'provider' => env('WHATSAPP_PROVIDER', 'senderbot'),
+    ],
+
+    'wazinder' => [
+        'url' => env('WAZINDER_URL', 'https://wazinder.tadreebcamp.com/api/v1'),
+        'key' => env('WAZINDER_API_KEY'),
+        // The name given to the number in the Wazinder dashboard
+        'session' => env('WAZINDER_SESSION', 'maqam'),
+        'webhook_secret' => env('WAZINDER_WEBHOOK_SECRET'),
+        // The linked number in international digits, e.g. 201001234567
+        'phone' => env('WAZINDER_PHONE'),
+    ],
+
     'senderbot' => [
         // WhatsApp microservice (see docs/Senderbot.json); SENDER_BOT is the bearer token
         'url' => env('SENDER_BOT_URL', 'http://127.0.0.1:3333'),
