@@ -24,15 +24,6 @@ class WazinderWebhookController extends Controller
         // Wazinder sends camelCase here although its documentation shows snake_case
         $session = $payload['sessionId'] ?? $payload['session_id'] ?? null;
 
-        // Shape only, never the text or the sender's number: enough to see why a message was ignored
-        Log::info('Wazinder: webhook received', [
-            'fields' => array_keys($payload),
-            'channel' => $payload['channel'] ?? null,
-            'session_id' => $session,
-            'sender_type' => str_contains($from, '@') ? substr(strrchr($from, '@'), 1) : null,
-            'has_code' => preg_match('/MAQAM-\d{6}/', (string) ($payload['text'] ?? '')) === 1,
-        ]);
-
         // Private messages to our own number only
         if (($payload['channel'] ?? null) === 'dm'
             && $session === $wazinder->sessionId()
