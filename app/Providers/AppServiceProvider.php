@@ -52,8 +52,8 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $storeSettings = [
-                'phone' => \App\Models\SystemSetting::getValue('store_phone', '01001234567'),
-                'whatsapp' => \App\Models\SystemSetting::getValue('store_whatsapp', '201001234567'),
+                'phone' => \App\Models\SystemSetting::getValue('store_phone', '01112111727'),
+                'whatsapp' => \App\Models\SystemSetting::getValue('store_whatsapp', '201112111727'),
                 'email' => \App\Models\SystemSetting::getValue('support_email', 'support@maqam-eg.com'),
                 'announcement_ar' => \App\Models\SystemSetting::getValue('announcement_text_ar', 'أدوات كهربائية موثوقة للتركيب والاستخدام مع نقاط ولاء عبر مسح QR'),
                 'announcement_en' => \App\Models\SystemSetting::getValue('announcement_text_en', 'Reliable electrical supplies with loyalty points rewards on every purchase'),

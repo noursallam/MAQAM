@@ -39,7 +39,7 @@
                 <h3 class="mq-side-title">{{ __('store.contact.info') }}</h3>
                 <p style="color:var(--mq-muted)">
                     {{ __('store.contact.phone') }}: 
-                    <a href="tel:{{ $contact['phone'] ?? '01001234567' }}" dir="ltr">{{ $contact['phone'] ?? '01001234567' }}</a>
+                    <a href="tel:{{ $contact['phone'] ?? '01112111727' }}" dir="ltr">{{ $contact['phone'] ?? '01112111727' }}</a>
                 </p>
                 <p style="color:var(--mq-muted)">
                     {{ __('store.contact.email_label') }}: 
@@ -48,7 +48,7 @@
                 <p style="color:var(--mq-muted)">
                     {{ __('store.contact.address') }}: {{ $contact['address'] ?? __('store.contact.default_address') }}
                 </p>
-                <a href="https://wa.me/{{ $contact['whatsapp'] ?? '201001234567' }}" class="mq-btn mq-btn-ghost" style="margin-top:.75rem;" target="_blank" rel="noopener">
+                <a href="https://wa.me/{{ $contact['whatsapp'] ?? '201112111727' }}" class="mq-btn mq-btn-ghost" style="margin-top:.75rem;" target="_blank" rel="noopener">
                     {{ __('store.contact.via_whatsapp') }}
                 </a>
             </aside>

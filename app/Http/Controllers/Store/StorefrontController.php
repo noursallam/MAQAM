@@ -176,8 +176,8 @@ class StorefrontController extends Controller
     public function contact(): View
     {
         $contact = [
-            'phone' => SystemSetting::getValue('store_phone', '01001234567'),
-            'whatsapp' => SystemSetting::getValue('store_whatsapp', '201001234567'),
+            'phone' => SystemSetting::getValue('store_phone', '01112111727'),
+            'whatsapp' => SystemSetting::getValue('store_whatsapp', '201112111727'),
             'email' => SystemSetting::getValue('support_email', 'support@maqam-eg.com'),
             'address' => SystemSetting::getValue('store_address', 'القاهرة، جمهورية مصر العربية'),
         ];
