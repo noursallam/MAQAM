@@ -22,6 +22,15 @@ class WazinderWebhookController extends Controller
         $payload = $request->json()->all();
         $from = (string) ($payload['remote_id'] ?? '');
 
+        // Shape only, never the text or the sender's number: enough to see why a message was ignored
+        Log::info('Wazinder: webhook received', [
+            'fields' => array_keys($payload),
+            'channel' => $payload['channel'] ?? null,
+            'session_id' => $payload['session_id'] ?? null,
+            'sender_type' => str_contains($from, '@') ? substr(strrchr($from, '@'), 1) : null,
+            'has_code' => preg_match('/MAQAM-\d{6}/', (string) ($payload['text'] ?? '')) === 1,
+        ]);
+
         // Private messages to our own number only
         if (($payload['channel'] ?? null) === 'dm'
             && ($payload['session_id'] ?? null) === $wazinder->sessionId()
