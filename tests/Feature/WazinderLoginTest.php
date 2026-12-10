@@ -35,10 +35,10 @@ class WazinderLoginTest extends TestCase
     {
         $body = json_encode($with + [
             'channel' => 'dm',
-            'session_id' => 'maqam',
+            'sessionId' => 'maqam',
             'remote_id' => $from,
             'text' => $text,
-            'received_at' => now()->toIso8601String(),
+            'receivedAt' => now()->toIso8601String(),
         ]);
         $timestamp = (string) now()->timestamp;
 
@@ -100,7 +100,7 @@ class WazinderLoginTest extends TestCase
         $challenge = $this->startChallenge();
         $this->incoming($challenge['code'], '201099999999@s.whatsapp.net')->assertOk();
         $this->incoming($challenge['code'], with: ['channel' => 'group'])->assertOk();
-        $this->incoming($challenge['code'], with: ['session_id' => 'other'])->assertOk();
+        $this->incoming($challenge['code'], with: ['sessionId' => 'other'])->assertOk();
 
         $this->check($challenge, false);
     }
