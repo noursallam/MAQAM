@@ -108,6 +108,13 @@ final _scenes = <_Scene>[
     await _tapText(tester, 'طلباتي');
     await _tapText(tester, 'MQ-20261208-4417');
   }),
+  _Scene('07_product', 'تفاصيل واضحة لكل منتج', 'السعر والمخزون والخيارات قبل أن تطلب', (tester) async {
+    await openTab(tester, 'المتجر');
+    await _tapText(tester, 'مفتاح مجوز أسود بإطار ذهبي');
+  }),
+  _Scene('08_rewards', 'استبدل نقاطك بمكافآت', 'استخدم مكافآتك كخصم في السلة', (tester) async {
+    await _tapText(tester, 'مكافآتي');
+  }),
 ];
 
 Future<void> _loadFonts() async {

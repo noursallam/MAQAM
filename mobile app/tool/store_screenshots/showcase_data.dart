@@ -2,6 +2,7 @@
 // test fakes so every repository method the screens call still has an answer.
 import 'package:maqam_app/features/catalog/domain/category.dart';
 import 'package:maqam_app/features/catalog/domain/product.dart';
+import 'package:maqam_app/features/catalog/domain/product_details.dart';
 import 'package:maqam_app/features/catalog/domain/promo_banner.dart';
 import 'package:maqam_app/features/loyalty/domain/wallet.dart';
 import 'package:maqam_app/features/notifications/domain/app_notification.dart';
@@ -106,9 +107,45 @@ class ShowcaseCatalog extends FakeCatalog {
     ProductSort sort = ProductSort.newest,
     int perPage = 30,
   }) async => ProductPage(items: showcaseProducts(), total: 113);
+
+  @override
+  Future<ProductDetails> product(int id) async => ProductDetails(
+    product: showcaseProducts().firstWhere((p) => p.id == id, orElse: () => showcaseProducts().first),
+    sku: 'MQM-SW-1G-BK',
+    description: 'مفتاح إضاءة مجوز بلمسة ناعمة، إطار معدني ذهبي ووجه أسود مطفي، يُركّب في العلبة القياسية.',
+    weight: '0.12',
+    dimensions: '86 x 86 mm',
+    colors: const [
+      ProductColor(name: 'أسود', hex: '#1A1A1A'),
+      ProductColor(name: 'رمادي', hex: '#8A8D93'),
+      ProductColor(name: 'أبيض', hex: '#FFFFFF'),
+    ],
+    options: const [
+      ProductOption(id: 11, name: 'الإطار', value: 'ذهبي', price: 68),
+      ProductOption(id: 12, name: 'الإطار', value: 'فضي', price: 64),
+    ],
+  );
 }
 
 class ShowcaseLoyalty extends FakeLoyalty {
+  @override
+  Future<List<Reward>> rewards(RewardStatus status) async {
+    final list = await super.rewards(status);
+    return [
+      for (final r in list)
+        r.kind == RewardKind.product
+            ? Reward(
+                id: r.id,
+                code: r.code,
+                kind: r.kind,
+                fromWheel: r.fromWheel,
+                productName: 'بريزة مجوفة شامبين',
+                productImageUrl: img('socket_gold.jpg'),
+              )
+            : r,
+    ];
+  }
+
   @override
   Future<Wallet> wallet() async => Wallet(
     balance: 3821,

@@ -33,7 +33,7 @@ class StoreDevice {
   final double safeTop;
   final double safeBottom;
 
-  /// Google Play rejects phone screenshots longer than 2:1, and an Android
+  /// Google Play asks for 9:16 phone screenshots, and an Android
   /// listing should not show an iPhone: a punch-hole camera replaces the island.
   final bool isAndroid;
 
@@ -69,8 +69,8 @@ const storeDevices = [
     safeBottom: 20,
   ),
   StoreDevice(
-    folder: 'android_phone_1080x2160',
-    canvas: Size(1080, 2160),
+    folder: 'android_phone_1080x1920',
+    canvas: Size(1080, 1920),
     screen: Size(412, 892),
     pixelRatio: 2.625,
     isTablet: false,
