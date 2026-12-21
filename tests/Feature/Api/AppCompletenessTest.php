@@ -45,6 +45,8 @@ class AppCompletenessTest extends TestCase
         config([
             'services.senderbot.url' => 'http://senderbot.test',
             'services.senderbot.token' => 'test-token',
+            // These tests cover the reply-with-a-code path (anonymous senders, or direct verification off)
+            'services.whatsapp.direct_verify' => false,
             'services.firebase.credentials' => '',
             'kashier.payment_api_key' => 'test-payment-key',
         ]);

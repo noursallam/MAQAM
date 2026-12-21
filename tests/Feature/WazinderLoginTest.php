@@ -61,12 +61,31 @@ class WazinderLoginTest extends TestCase
             ->assertOk()->assertJsonPath('data.otp_sent', $sent);
     }
 
-    public function test_app_signs_in_through_wazinder_with_the_same_api(): void
+    public function test_code_sent_from_the_customers_own_number_signs_them_in_without_a_reply(): void
     {
         $challenge = $this->startChallenge();
         $this->assertSame('201000000000', $challenge['whatsapp_number']);
 
         $this->check($challenge, false);
+        $this->incoming($challenge['code'])->assertOk();
+        $this->check($challenge, true);
+
+        // Nothing was sent to the customer: their own message already proved the number
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '/chats/send'));
+
+        $digits = substr($challenge['code'], -6);
+        $this->postJson('/api/v1/auth/whatsapp/verify', [
+            'challenge_id' => $challenge['challenge_id'], 'otp' => '000000', 'device_name' => 'test',
+        ])->assertStatus(422);
+        $this->postJson('/api/v1/auth/whatsapp/verify', [
+            'challenge_id' => $challenge['challenge_id'], 'otp' => $digits, 'device_name' => 'test',
+        ])->assertOk();
+    }
+
+    public function test_reply_path_still_works_when_direct_verification_is_off(): void
+    {
+        config(['services.whatsapp.direct_verify' => false]);
+        $challenge = $this->startChallenge();
         $this->incoming($challenge['code'])->assertOk();
         $this->check($challenge, true);
 
@@ -93,6 +112,9 @@ class WazinderLoginTest extends TestCase
         $this->incoming($challenge['code'], '190365936152604@lid')->assertOk();
 
         $this->check($challenge, true);
+
+        // Anonymous senders prove nothing: the code goes to the number being verified
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), '/chats/send') && $r['receiver'] === '201012345678');
     }
 
     public function test_code_from_another_number_group_or_session_is_ignored(): void

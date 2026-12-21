@@ -236,6 +236,11 @@ class SenderBotService implements WhatsAppGateway
         return false;
     }
 
+    public function hasIncomingTextFromPhone(string $phone, string $needle, int $since = 0): bool
+    {
+        return $this->chatHasIncomingText($this->toWhatsAppNumber($phone).'@s.whatsapp.net', $needle, $since);
+    }
+
     /**
      * @throws Exception
      */

@@ -19,6 +19,8 @@ class WhatsAppLoginTest extends TestCase
         config([
             'services.senderbot.url' => 'http://senderbot.test',
             'services.senderbot.token' => 'test-token',
+            // These tests cover the reply-with-a-code path (anonymous senders, or direct verification off)
+            'services.whatsapp.direct_verify' => false,
             'services.senderbot.session' => 'maqam',
         ]);
     }
@@ -95,6 +97,24 @@ class WhatsAppLoginTest extends TestCase
         $this->post(route('store.login.whatsapp.verify'), ['otp' => $otp])->assertRedirect(route('store.profile'));
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull($user->fresh()->phone_verified_at);
+    }
+
+    public function test_direct_verification_sends_nothing_back(): void
+    {
+        config(['services.whatsapp.direct_verify' => true]);
+        $incoming = [];
+        $this->fakeSenderBot($incoming);
+        $user = User::factory()->create(['phone_number' => '01012345678']);
+
+        $this->post(route('store.login.submit'), ['phone' => '01012345678']);
+        $code = \Illuminate\Support\Facades\Cache::get('wa_otp:'.hash('sha256', session('whatsapp_otp_id')))['code'];
+
+        $incoming[] = $code;
+        $this->postJson(route('store.login.whatsapp.check'))->assertJson(['sent' => true]);
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '/chats/send'));
+
+        $this->post(route('store.login.whatsapp.verify'), ['otp' => substr($code, -6)])->assertRedirect(route('store.profile'));
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_phone_alone_no_longer_logs_in(): void

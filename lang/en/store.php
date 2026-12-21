@@ -402,7 +402,7 @@ return [
         'wa_send_lead' => 'Send this code to our WhatsApp number and we will reply with your sign-in code.',
         'wa_open' => 'Open WhatsApp and send the code',
         'wa_waiting' => 'Waiting for your message…',
-        'wa_otp_lead' => 'We sent your sign-in code on WhatsApp. Enter it here.',
+        'wa_otp_lead' => 'We got your message. Enter the six digits of the code you sent (after MAQAM-), or the code we sent you on WhatsApp.',
         'wa_otp_label' => 'Sign-in code',
         'wa_back' => 'Back to sign in',
         'wa_wrong_otp' => 'The sign-in code is wrong or expired.',

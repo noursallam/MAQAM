@@ -107,6 +107,21 @@ class WazinderService implements WhatsAppGateway
         return false;
     }
 
+    public function hasIncomingTextFromPhone(string $phone, string $needle, int $since = 0): bool
+    {
+        $number = $this->toWhatsAppNumber($phone);
+
+        foreach (Cache::get($this->key($needle), []) as $from => $at) {
+            $from = (string) $from;
+
+            if ($at >= $since && str_ends_with($from, '@s.whatsapp.net') && preg_replace('/[:@].*$/', '', $from) === $number) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function sendText(string $phone, string $text): void
     {
         $response = $this->client()->post($this->url('chats/send?id='.rawurlencode($this->sessionId())), [

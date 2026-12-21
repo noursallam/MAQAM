@@ -109,19 +109,30 @@ class WhatsAppOtpService
             // A minute of slack for clock drift between us and WhatsApp
             $since = ($challenge['started_at'] ?? $challenge['expires_at'] - self::CHALLENGE_MINUTES * 60) - 60;
 
-            if (! $this->whatsApp->hasIncomingText($challenge['phone'], $challenge['code'], $since)) {
+            // WhatsApp itself says the customer's own number sent the code: that already proves
+            // ownership, so nothing needs to be sent back (messages WE send are what gets a
+            // number restricted). The sign-in code is then the six digits they just sent.
+            $direct = config('services.whatsapp.direct_verify', true)
+                && $this->whatsApp->hasIncomingTextFromPhone($challenge['phone'], $challenge['code'], $since);
+
+            if (! $direct && ! $this->whatsApp->hasIncomingText($challenge['phone'], $challenge['code'], $since)) {
                 return false;
             }
 
-            $otp = (string) random_int(100000, 999999);
-
-            // Always to the number being verified: receiving this is what proves ownership
-            $this->whatsApp->sendText(
-                $challenge['phone'],
-                __('store.auth.wa_otp_message', ['otp' => $otp, 'minutes' => self::OTP_MINUTES])
-            );
+            if ($direct) {
+                $otp = preg_replace('/\D/', '', (string) $challenge['code']);
+            } else {
+                // An anonymous sender cannot be told apart from anyone else, so the code goes to
+                // the number being verified: receiving it is what proves ownership
+                $otp = (string) random_int(100000, 999999);
+                $this->whatsApp->sendText(
+                    $challenge['phone'],
+                    __('store.auth.wa_otp_message', ['otp' => $otp, 'minutes' => self::OTP_MINUTES])
+                );
+            }
 
             $challenge['otp_hash'] = Hash::make($otp);
+            $challenge['direct'] = $direct;
             // From here on the challenge lives exactly as long as the OTP
             $challenge['expires_at'] = now()->addMinutes(self::OTP_MINUTES)->timestamp;
             $this->store($challenge);

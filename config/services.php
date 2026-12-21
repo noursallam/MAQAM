@@ -66,6 +66,8 @@ return [
     'whatsapp' => [
         // 'senderbot' or 'wazinder'
         'provider' => env('WHATSAPP_PROVIDER', 'senderbot'),
+        // A code sent from the customer's own number signs them in without us sending anything back
+        'direct_verify' => filter_var(env('WHATSAPP_DIRECT_VERIFY', true), FILTER_VALIDATE_BOOL),
     ],
 
     'wazinder' => [

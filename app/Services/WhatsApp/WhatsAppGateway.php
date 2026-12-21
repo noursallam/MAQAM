@@ -26,6 +26,14 @@ interface WhatsAppGateway
     public function hasIncomingText(string $phone, string $needle, int $since = 0): bool;
 
     /**
+     * Like hasIncomingText(), but only when the message came from $phone's own chat, so
+     * WhatsApp itself has vouched for who sent it. An anonymous "@lid" sender never counts.
+     *
+     * @throws Exception
+     */
+    public function hasIncomingTextFromPhone(string $phone, string $needle, int $since = 0): bool;
+
+    /**
      * @throws Exception
      */
     public function sendText(string $phone, string $text): void;
