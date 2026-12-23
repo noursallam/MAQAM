@@ -2,14 +2,9 @@
 
 namespace App\Services\Store;
 
-use App\Support\Phone;
 use App\Models\Order;
 use App\Services\NotificationService;
-use App\Services\WhatsApp\SenderBotService;
-use Illuminate\Support\Facades\Log;
 use Throwable;
-
-use function Illuminate\Support\defer;
 
 /**
  * Tells a customer what is happening with their order: an in-app notification and push for every
@@ -24,7 +19,6 @@ class OrderNotifier
 
     public function __construct(
         protected NotificationService $notifications,
-        protected SenderBotService $whatsApp,
     ) {}
 
     /**
@@ -76,38 +70,6 @@ class OrderNotifier
             );
         } catch (Throwable $e) {
             report($e);
-        }
-
-        $orderId = $order->id;
-        defer(fn () => $this->sendWhatsApp($orderId, $event));
-    }
-
-    protected function sendWhatsApp(int $orderId, string $event): void
-    {
-        try {
-            // Loaded fresh: this runs after the response, when the order may have moved on
-            $order = Order::with(['items.product', 'shippingAddress', 'user'])->find($orderId);
-            $phone = $order?->user?->phone_number;
-
-            // Only real mobile numbers; staff and developer accounts have none
-            $skip = match (true) {
-                ! $order => 'order not found',
-                ! $this->whatsApp->isConfigured() => 'Senderbot not configured',
-                ! Phone::isValid($phone) => 'customer has no Egyptian mobile number',
-                default => null,
-            };
-
-            if ($skip) {
-                Log::info('Order WhatsApp message skipped', ['order_id' => $orderId, 'event' => $event, 'reason' => $skip]);
-
-                return;
-            }
-
-            $locale = $order->user->preferred_language === 'en' ? 'en' : 'ar';
-            $this->whatsApp->sendText($phone, $this->message($order, $event, $locale));
-        } catch (Throwable $e) {
-            // The in-app notification already told them; a missed WhatsApp must stay silent
-            Log::warning('Order WhatsApp message failed', ['order_id' => $orderId, 'event' => $event, 'error' => $e->getMessage()]);
         }
     }
 

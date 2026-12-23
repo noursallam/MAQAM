@@ -33,19 +33,27 @@ return [
     | SMS Misr
     |--------------------------------------------------------------------------
     |
-    | Credentials, sender ID and approved Arabic OTP template come from the
-    | SMS Misr panel. environment is 1 for live and 2 for test.
+    | Client ID, API key, and approved sender ID come from the SMS Misr panel.
     |
     */
 
     'sms_misr' => [
-        'url' => env('SMS_MISR_URL', 'https://smsmisr.com/api/OTP/'),
-        'username' => env('SMS_MISR_USERNAME'),
-        'password' => env('SMS_MISR_PASSWORD'),
+        'url' => env('SMS_MISR_URL', 'https://api.smsmisr.com/api/v2'),
+        'client_id' => env('SMS_MISR_CLIENT_ID'),
+        'api_key' => env('SMS_MISR_API_KEY'),
         'sender' => env('SMS_MISR_SENDER'),
-        'template' => env('SMS_MISR_TEMPLATE'),
-        'environment' => (int) env('SMS_MISR_ENVIRONMENT', 1),
-        'success_code' => env('SMS_MISR_SUCCESS_CODE', '4901'),
+        'language' => env('SMS_MISR_LANGUAGE', 'ar'),
+        'timeout' => 15,
+    ],
+
+    'meta_whatsapp' => [
+        'url' => env('META_WHATSAPP_URL', 'https://graph.facebook.com'),
+        'version' => env('META_WHATSAPP_API_VERSION', 'v21.0'),
+        'token' => env('META_WHATSAPP_TOKEN'),
+        'phone_number_id' => env('META_WHATSAPP_PHONE_NUMBER_ID'),
+        'otp_template' => env('META_WHATSAPP_OTP_TEMPLATE'),
+        'otp_language' => env('META_WHATSAPP_OTP_LANGUAGE', 'ar'),
+        'support_contact' => env('META_WHATSAPP_SUPPORT_CONTACT'),
         'timeout' => 15,
     ],
 

@@ -29,7 +29,7 @@
                                 <option value="whatsapp" @selected($channel === 'whatsapp')>{{ __('admin.settings.otp_whatsapp') }}</option>
                             </select>
                             @if(array_key_exists($channel, $configuredChannels) && ! $configuredChannels[$channel])
-                                <p class="mt-1 text-sm text-red-600">{{ __('admin.settings.otp_sms_not_configured') }}</p>
+                                <p class="mt-1 text-sm text-red-600">{{ __('admin.settings.otp_'.$channel.'_not_configured') }}</p>
                             @endif
                             @error('settings.otp_channel')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                         @else

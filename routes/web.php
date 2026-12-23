@@ -27,7 +27,6 @@ use App\Http\Controllers\Admin\RewardController;
 use App\Http\Controllers\Admin\RiskController;
 use App\Http\Controllers\Admin\ScanController;
 use App\Http\Controllers\Admin\SettingController;
-use App\Http\Controllers\Admin\WhatsAppController;
 use App\Http\Controllers\Store\CartController;
 use App\Http\Controllers\Store\ChatController;
 use App\Http\Controllers\Store\CheckoutController;
@@ -241,12 +240,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('api-docs', [ApiDocsController::class, 'index'])->name('api-docs.index');
         Route::get('api-docs/openapi.yaml', [ApiDocsController::class, 'spec'])->name('api-docs.spec');
-
-        Route::get('whatsapp', [WhatsAppController::class, 'index'])->name('whatsapp.index');
-        Route::get('whatsapp/status', [WhatsAppController::class, 'status'])->name('whatsapp.status');
-        Route::post('whatsapp/connect', [WhatsAppController::class, 'connect'])->name('whatsapp.connect');
-        Route::delete('whatsapp/disconnect', [WhatsAppController::class, 'disconnect'])->name('whatsapp.disconnect');
-        Route::post('whatsapp/reset', [WhatsAppController::class, 'reset'])->name('whatsapp.reset');
     });
 });
 

@@ -63,11 +63,4 @@ return [
         'email' => env('GEOCODING_EMAIL'),
     ],
 
-    'senderbot' => [
-        // WhatsApp microservice (see docs/Senderbot.json); SENDER_BOT is the bearer token
-        'url' => env('SENDER_BOT_URL', 'http://127.0.0.1:3333'),
-        'token' => env('SENDER_BOT'),
-        'session' => env('SENDER_BOT_SESSION', 'maqam'),
-    ],
-
 ];

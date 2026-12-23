@@ -28,8 +28,11 @@ class ApiV1Test extends TestCase
         parent::setUp();
 
         config([
-            'services.senderbot.url' => 'http://senderbot.test',
-            'services.senderbot.token' => 'test-token',
+            'otp.meta_whatsapp.url' => 'https://graph.facebook.test',
+            'otp.meta_whatsapp.version' => 'v21.0',
+            'otp.meta_whatsapp.token' => 'meta-token',
+            'otp.meta_whatsapp.phone_number_id' => '123456789',
+            'otp.meta_whatsapp.otp_template' => 'maqam_otp',
         ]);
 
         $this->rank = Rank::create([
@@ -91,43 +94,33 @@ class ApiV1Test extends TestCase
 
     public function test_whatsapp_sign_in_creates_account_and_returns_token(): void
     {
-        $incoming = [];
         Http::fake([
-            'senderbot.test/sessions/status/*' => Http::response(['success' => true, 'data' => [
-                'status' => 'authenticated', 'valid_session' => true, 'user_info' => ['id' => '201000000000@s.whatsapp.net'],
-            ]]),
-            'senderbot.test/chats/send*' => Http::response(['success' => true, 'data' => []]),
-            'senderbot.test/chats?*' => Http::response(['success' => true, 'data' => []]),
-            'senderbot.test/chats/*' => function () use (&$incoming) {
-                return Http::response(['success' => true, 'data' => array_map(
-                    fn ($text) => ['key' => ['fromMe' => false], 'message' => ['conversation' => $text]], $incoming
-                )]);
-            },
+            'graph.facebook.test/*' => Http::response(['messages' => [['id' => 'wamid.1']]]),
         ]);
 
         $start = $this->postJson('/api/v1/auth/whatsapp/start', ['phone' => '+20 101 234 5678', 'full_name' => 'أحمد'])
-            ->assertOk()->assertJsonPath('success', true)->assertJsonPath('data.whatsapp_number', '201000000000')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.channel', 'whatsapp')
+            ->assertJsonPath('data.otp_sent', true)
             ->json('data');
 
-        $this->postJson('/api/v1/auth/whatsapp/check', ['challenge_id' => $start['challenge_id']])
-            ->assertOk()->assertJsonPath('data.otp_sent', false);
-
-        // OTP cannot be redeemed before the customer has messaged us
-        $this->postJson('/api/v1/auth/whatsapp/verify', ['challenge_id' => $start['challenge_id'], 'otp' => '123456', 'device_name' => 'Pixel'])
-            ->assertStatus(422)->assertJsonPath('error_code', 'INVALID_OTP');
-
-        $incoming[] = $start['code'];
         $this->postJson('/api/v1/auth/whatsapp/check', ['challenge_id' => $start['challenge_id']])
             ->assertOk()->assertJsonPath('data.otp_sent', true);
 
         $otp = null;
         Http::assertSent(function (Request $r) use (&$otp) {
-            if (str_contains($r->url(), '/chats/send') && preg_match('/\b(\d{6})\b/', $r['message']['text'], $m)) {
-                $otp = $m[1];
+            $value = data_get($r->data(), 'template.components.0.parameters.0.text');
+            if (str_contains($r->url(), 'graph.facebook.test') && is_string($value)) {
+                $otp = $value;
             }
 
             return true;
         });
+
+        $wrong = $otp === '111111' ? '222222' : '111111';
+        $this->postJson('/api/v1/auth/whatsapp/verify', ['challenge_id' => $start['challenge_id'], 'otp' => $wrong, 'device_name' => 'Pixel'])
+            ->assertStatus(422)->assertJsonPath('error_code', 'INVALID_OTP');
 
         $login = $this->postJson('/api/v1/auth/whatsapp/verify', ['challenge_id' => $start['challenge_id'], 'otp' => $otp, 'device_name' => 'Pixel'])
             ->assertOk()
@@ -140,7 +133,6 @@ class ApiV1Test extends TestCase
 
         $this->assertDatabaseHas('customers', ['user_id' => $login['user']['id']]);
 
-        // The OTP is single-use
         $this->postJson('/api/v1/auth/whatsapp/verify', ['challenge_id' => $start['challenge_id'], 'otp' => $otp, 'device_name' => 'Pixel'])
             ->assertStatus(410)->assertJsonPath('error_code', 'CHALLENGE_EXPIRED');
 

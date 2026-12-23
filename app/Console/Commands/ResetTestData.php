@@ -54,7 +54,7 @@ class ResetTestData extends Command
             }
         }
         $this->table(['table', 'rows', 'action'], $rows);
-        $this->line('Admin users, the WhatsApp/Senderbot session (.env and Senderbot side) and all settings are not touched.');
+        $this->line('Admin users and all settings are not touched.');
 
         if (! $execute) {
             $this->warn('Dry run only. Take a database backup, then run again with --execute.');

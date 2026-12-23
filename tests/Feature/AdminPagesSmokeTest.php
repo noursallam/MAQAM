@@ -25,8 +25,7 @@ class AdminPagesSmokeTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Downloads and endpoints that are not pages (whatsapp.status answers 502 on purpose when Senderbot is not set up). */
-    private const SKIP = ['admin.logout', 'admin.locale', 'admin.api-docs.spec', 'admin.whatsapp.status'];
+    private const SKIP = ['admin.logout', 'admin.locale', 'admin.api-docs.spec'];
 
     /** @var array<string, string|int> */
     private array $bindings = [];

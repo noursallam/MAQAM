@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -17,41 +19,25 @@ class WhatsAppLoginTest extends TestCase
         parent::setUp();
 
         config([
-            'services.senderbot.url' => 'http://senderbot.test',
-            'services.senderbot.token' => 'test-token',
-            'services.senderbot.session' => 'maqam',
+            'otp.meta_whatsapp.url' => 'https://graph.facebook.test',
+            'otp.meta_whatsapp.version' => 'v21.0',
+            'otp.meta_whatsapp.token' => 'meta-token',
+            'otp.meta_whatsapp.phone_number_id' => '123456789',
+            'otp.meta_whatsapp.otp_template' => 'maqam_otp',
+            'otp.meta_whatsapp.otp_language' => 'ar',
         ]);
-    }
 
-    /**
-     * Fake Senderbot; $incoming is the list of texts the customer has sent us.
-     */
-    protected function fakeSenderBot(array &$incoming): void
-    {
-        Http::fake([
-            'senderbot.test/sessions/status/*' => Http::response(['success' => true, 'data' => [
-                'status' => 'authenticated',
-                'valid_session' => true,
-                'user_info' => ['id' => '201000000000:5@s.whatsapp.net', 'name' => 'MAQAM'],
-            ]]),
-            'senderbot.test/chats/send*' => Http::response(['success' => true, 'data' => []]),
-            'senderbot.test/chats?*' => Http::response(['success' => true, 'data' => []]),
-            'senderbot.test/chats/*' => function () use (&$incoming) {
-                return Http::response(['success' => true, 'data' => array_map(fn ($text) => [
-                    'key' => ['fromMe' => false],
-                    'message' => ['conversation' => $text],
-                ], $incoming)]);
-            },
-        ]);
+        SystemSetting::updateOrCreate(['key' => 'otp_channel'], ['value' => 'whatsapp', 'group' => 'security']);
+        Cache::forget('setting.otp_channel');
     }
 
     protected function sentOtp(): ?string
     {
         $otp = null;
         Http::assertSent(function (Request $request) use (&$otp) {
-            if (str_contains($request->url(), '/chats/send')
-                && preg_match('/\b(\d{6})\b/', $request['message']['text'], $m)) {
-                $otp = $m[1];
+            $value = data_get($request->data(), 'template.components.0.parameters.0.text');
+            if (str_contains($request->url(), 'graph.facebook.test') && is_string($value) && preg_match('/^\d{6}$/', $value)) {
+                $otp = $value;
             }
 
             return true;
@@ -60,30 +46,22 @@ class WhatsAppLoginTest extends TestCase
         return $otp;
     }
 
-    public function test_otp_is_sent_only_after_customer_sends_the_challenge_code(): void
+    public function test_otp_is_sent_via_meta_whatsapp_and_logs_user_in(): void
     {
-        $incoming = [];
-        $this->fakeSenderBot($incoming);
+        Http::fake(['graph.facebook.test/*' => Http::response(['messages' => [['id' => 'wamid.123']]])]);
         $user = User::factory()->create(['phone_number' => '01012345678']);
 
         $this->post(route('store.login.submit'), ['phone' => '01012345678'])
             ->assertRedirect(route('store.login.whatsapp'));
         $this->assertGuest();
 
-        $code = \Illuminate\Support\Facades\Cache::get('wa_otp:'.hash('sha256', session('whatsapp_otp_id')))['code'];
-        $this->get(route('store.login.whatsapp'))->assertOk()->assertSee($code);
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'graph.facebook.test/v21.0/123456789/messages')
+            && $r->hasHeader('Authorization', 'Bearer meta-token')
+            && $r['to'] === '201012345678'
+            && data_get($r->data(), 'template.name') === 'maqam_otp');
 
-        // Customer has not messaged yet: nothing is sent
-        $this->postJson(route('store.login.whatsapp.check'))->assertJson(['sent' => false]);
-        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '/chats/send'));
-
-        // A message with the wrong code does not count either
-        $incoming[] = 'MAQAM-000000x';
-        $this->postJson(route('store.login.whatsapp.check'))->assertJson(['sent' => false]);
-
-        $incoming[] = $code;
+        $this->get(route('store.login.whatsapp'))->assertOk()->assertSee(__('store.auth.wa_otp_lead'));
         $this->postJson(route('store.login.whatsapp.check'))->assertJson(['sent' => true]);
-        Http::assertSent(fn (Request $r) => str_contains($r->url(), '/chats/send') && $r['receiver'] === '201012345678');
 
         $otp = $this->sentOtp();
         $this->assertNotNull($otp);
@@ -99,8 +77,7 @@ class WhatsAppLoginTest extends TestCase
 
     public function test_phone_alone_no_longer_logs_in(): void
     {
-        $incoming = [];
-        $this->fakeSenderBot($incoming);
+        Http::fake(['graph.facebook.test/*' => Http::response(['messages' => [['id' => 'wamid.123']]])]);
         User::factory()->create(['phone_number' => '01012345678']);
 
         $this->post(route('store.login.submit'), ['phone' => '01012345678']);
@@ -110,7 +87,7 @@ class WhatsAppLoginTest extends TestCase
 
     public function test_login_falls_back_to_error_when_whatsapp_service_is_down(): void
     {
-        Http::fake(['senderbot.test/*' => Http::response(null, 500)]);
+        Http::fake(['graph.facebook.test/*' => Http::response(['error' => ['message' => 'Service down']], 500)]);
         User::factory()->create(['phone_number' => '01012345678']);
 
         $this->post(route('store.login.submit'), ['phone' => '01012345678'])

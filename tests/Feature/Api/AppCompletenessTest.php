@@ -43,8 +43,11 @@ class AppCompletenessTest extends TestCase
         parent::setUp();
 
         config([
-            'services.senderbot.url' => 'http://senderbot.test',
-            'services.senderbot.token' => 'test-token',
+            'otp.meta_whatsapp.url' => 'https://graph.facebook.test',
+            'otp.meta_whatsapp.version' => 'v21.0',
+            'otp.meta_whatsapp.token' => 'meta-token',
+            'otp.meta_whatsapp.phone_number_id' => '123456789',
+            'otp.meta_whatsapp.otp_template' => 'maqam_otp',
             'services.firebase.credentials' => '',
             'kashier.payment_api_key' => 'test-payment-key',
         ]);
@@ -253,14 +256,8 @@ class AppCompletenessTest extends TestCase
 
     public function test_phone_change_needs_proof_from_the_new_number(): void
     {
-        $incoming = [];
         Http::fake([
-            'senderbot.test/sessions/status/*' => Http::response(['success' => true, 'data' => ['status' => 'authenticated', 'valid_session' => true, 'user_info' => ['id' => '201000000000@s.whatsapp.net']]]),
-            'senderbot.test/chats/send*' => Http::response(['success' => true, 'data' => []]),
-            'senderbot.test/chats?*' => Http::response(['success' => true, 'data' => []]),
-            'senderbot.test/chats/*' => function () use (&$incoming) {
-                return Http::response(['success' => true, 'data' => array_map(fn ($t) => ['key' => ['fromMe' => false], 'message' => ['conversation' => $t]], $incoming)]);
-            },
+            'graph.facebook.test/*' => Http::response(['messages' => [['id' => 'wamid.1']]]),
         ]);
 
         $user = $this->customerUser();
@@ -271,17 +268,16 @@ class AppCompletenessTest extends TestCase
 
         $start = $this->postJson('/api/v1/user/phone/start', ['phone' => '01212345678'])->assertOk()->json('data');
 
-        // A phone-change challenge can never be used to sign in
         $this->postJson('/api/v1/auth/whatsapp/verify', ['challenge_id' => $start['challenge_id'], 'otp' => '123456', 'device_name' => 'x'])
             ->assertStatus(410);
 
-        $incoming[] = $start['code'];
         $this->postJson('/api/v1/auth/whatsapp/check', ['challenge_id' => $start['challenge_id']])->assertJsonPath('data.otp_sent', true);
 
         $otp = null;
         foreach (Http::recorded() as [$request]) {
-            if (str_contains($request->url(), '/chats/send') && preg_match('/\b(\d{6})\b/', $request['message']['text'], $m)) {
-                $otp = $m[1];
+            $value = data_get($request->data(), 'template.components.0.parameters.0.text');
+            if (str_contains($request->url(), 'graph.facebook.test') && is_string($value)) {
+                $otp = $value;
             }
         }
 

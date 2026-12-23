@@ -95,17 +95,12 @@ class CustomerAuthController extends Controller
             return redirect()->route('store.login')->withErrors(['phone' => __('store.auth.wa_expired')]);
         }
 
-        $channel = session('otp_channel', $challenge['code'] === null ? OtpChannel::SMS : OtpChannel::WHATSAPP);
-        $businessNumber = $channel === OtpChannel::WHATSAPP ? $this->whatsAppOtp->businessNumber() : null;
-
-        if ($channel === OtpChannel::WHATSAPP && ! $businessNumber) {
-            return redirect()->route('store.login')->withErrors(['phone' => __('store.auth.wa_expired')]);
-        }
+        $channel = session('otp_channel', OtpChannel::current());
 
         return view('store.auth.whatsapp', [
             'channel' => $channel,
             'code' => $challenge['code'],
-            'businessNumber' => $businessNumber,
+            'businessNumber' => null,
             'otpSent' => $challenge['otp_hash'] !== null,
         ]);
     }

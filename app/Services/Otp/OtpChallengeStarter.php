@@ -24,6 +24,7 @@ class OtpChallengeStarter
     public function __construct(
         protected WhatsAppOtpService $otp,
         protected SmsMisrService $sms,
+        protected MetaWhatsAppService $whatsApp,
     ) {}
 
     /**
@@ -34,40 +35,20 @@ class OtpChallengeStarter
         $resolved = $channel ?? OtpChannel::current();
         $provider = $this->provider($resolved);
 
-        return $provider !== null
-            ? $this->startDirect($resolved, $provider, $phone, $meta)
-            : $this->startWhatsApp($phone, $meta);
+        if ($provider === null) {
+            throw new ApiException(strtoupper($resolved).'_UNAVAILABLE', __('api.auth.sms_unavailable'), 503);
+        }
+
+        return $this->startDirect($resolved, $provider, $phone, $meta);
     }
 
     public function provider(string $channel): ?OtpProvider
     {
         return match ($channel) {
             OtpChannel::SMS => $this->sms,
+            OtpChannel::WHATSAPP => $this->whatsApp,
             default => null,
         };
-    }
-
-    private function startWhatsApp(string $phone, array $meta): array
-    {
-        $businessNumber = $this->otp->businessNumber();
-
-        if (! $businessNumber) {
-            throw new ApiException('WHATSAPP_UNAVAILABLE', __('store.auth.wa_unavailable'), 503);
-        }
-
-        $challenge = $this->otp->start($phone, $meta);
-
-        return [
-            'channel' => OtpChannel::WHATSAPP,
-            'challenge_id' => $challenge['id'],
-            'code' => $challenge['code'],
-            'whatsapp_number' => $businessNumber,
-            'whatsapp_url' => 'https://wa.me/'.$businessNumber.'?text='.rawurlencode($challenge['code']),
-            'expires_in_seconds' => WhatsAppOtpService::CHALLENGE_MINUTES * 60,
-            'poll_interval_seconds' => 4,
-            'otp_sent' => false,
-            'otp_expires_in_seconds' => null,
-        ];
     }
 
     private function startDirect(string $channel, OtpProvider $provider, string $phone, array $meta): array
@@ -89,7 +70,11 @@ class OtpChallengeStarter
             Log::warning('OTP not sent', ['channel' => $channel, 'error' => $e->getMessage()]);
             report($e);
 
-            throw new ApiException(strtoupper($channel).'_UNAVAILABLE', __('api.auth.sms_unavailable'), 503);
+            $message = $channel === OtpChannel::WHATSAPP
+                ? __('store.auth.wa_unavailable')
+                : __('api.auth.sms_unavailable');
+
+            throw new ApiException(strtoupper($channel).'_UNAVAILABLE', $message, 503);
         }
 
         return [
