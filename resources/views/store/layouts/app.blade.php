@@ -187,7 +187,7 @@
 
     <div class="mq-float" aria-label="{{ __('store.nav.quick_contact') }}">
 @if(!empty($storeSettings['facebook']))
-        <a class="mq-float-call"
+        <a class="mq-float-facebook"
            href="{{ $storeSettings['facebook'] }}"
            target="_blank"
            rel="noopener noreferrer"

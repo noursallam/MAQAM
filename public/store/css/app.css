@@ -2097,6 +2097,7 @@ html[data-theme="light"] .mq-empty-card {
 }
 
 .mq-float-call { background: var(--mq-gold); color: var(--mq-on-gold); }
+.mq-float-facebook { background: #1877F2; color: #fff; }
 .mq-float-wa { background: #25d366; color: #fff; }
 
 /* Mobile */
