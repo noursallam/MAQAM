@@ -239,13 +239,13 @@ abstract class AppLocalizations {
   /// No description provided for @sendCodeTitle.
   ///
   /// In ar, this message translates to:
-  /// **'إرسال كود الدخول عبر SMS'**
+  /// **'جارٍ إرسال كود التحقق'**
   String get sendCodeTitle;
 
   /// No description provided for @sendCodeSubtitlePrefix.
   ///
   /// In ar, this message translates to:
-  /// **'سنرسل كود الدخول في رسالة SMS إلى الرقم '**
+  /// **'نرسل كود الدخول إلى الرقم '**
   String get sendCodeSubtitlePrefix;
 
   /// No description provided for @sendCodeSubtitleSuffix.
@@ -341,7 +341,7 @@ abstract class AppLocalizations {
   /// No description provided for @otpSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'أرسلنا لك كود الدخول في رسالة SMS.'**
+  /// **'أرسلنا لك كود الدخول على واتساب.'**
   String get otpSubtitle;
 
   /// No description provided for @otpSubtitleSms.
