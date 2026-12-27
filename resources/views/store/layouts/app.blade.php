@@ -58,6 +58,7 @@
                 <a href="{{ route('store.loyalty') }}" class="{{ request()->routeIs('store.loyalty') ? 'is-active' : '' }}">{{ __('store.nav.loyalty') }}</a>
                 <a href="{{ route('store.about') }}" class="{{ request()->routeIs('store.about') ? 'is-active' : '' }}">{{ __('store.nav.about') }}</a>
                 <a href="{{ route('store.faq') }}" class="{{ request()->routeIs('store.faq') ? 'is-active' : '' }}">{{ __('store.nav.faq') }}</a>
+                <a href="{{ url('/links') }}" class="{{ request()->is('links') ? 'is-active' : '' }}">روابطنا</a>
                 <a href="{{ route('store.contact') }}" class="{{ request()->routeIs('store.contact') ? 'is-active' : '' }}">{{ __('store.nav.contact') }}</a>
                 <div class="mq-nav-mobile-tools">
                     <form method="POST" action="{{ route('store.locale') }}" class="mq-lang-switch mq-lang-switch-compact">
