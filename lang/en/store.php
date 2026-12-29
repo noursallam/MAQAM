@@ -208,7 +208,7 @@ return [
         'specs' => 'Specs',
         'loyalty_tab' => 'Loyalty',
         'loyalty_badge' => '+50 loyalty points',
-        'loyalty_hint' => 'After scanning the code in the app with a merchant code',
+        'loyalty_hint' => 'Scan the code in the app with a merchant code to earn points',
         'desc_text' => 'A reliable wall socket for home and commercial use. The pack includes a QR code for loyalty points via the MAQAM app.',
         'panel_text' => 'Electrical product ready to connect with inventory and admin. Points are fixed by the prize category on the QR code, not by product price.',
         'pieces' => 'pcs',

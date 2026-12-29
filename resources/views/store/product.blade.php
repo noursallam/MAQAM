@@ -8,7 +8,6 @@
     $isVariable = $product->isPriceVariable();
     $firstOption = $product->options->first();
     $initialPrice = ($firstOption && $firstOption->price !== null) ? (float) $firstOption->price : (float) $product->price;
-    $points = (int) max(10, floor($initialPrice / 2));
     $hasPrice = $initialPrice > 0;
     $inStock = (int) $product->stock_quantity > 0;
     $canBuy = $inStock && ($hasPrice || $isVariable);
@@ -153,7 +152,7 @@
                 
                 <div class="mq-loyalty-inline">
                     <strong>{{ __('store.product.loyalty_badge') }}</strong>
-                    <span><span id="mqPointsValue">+{{ $points }}</span> {{ __('store.common.points') }} — {{ __('store.product.loyalty_hint') }}</span>
+                    <span>{{ __('store.product.loyalty_hint') }}</span>
                 </div>
 
                 <form action="{{ route('store.cart.add') }}" method="POST" id="mqProductForm">
@@ -270,11 +269,6 @@
                         const sublabel = document.getElementById('mqPriceSublabel');
                         if (sublabel) {
                             sublabel.style.display = 'none';
-                        }
-                        const ptsEl = document.getElementById('mqPointsValue');
-                        if (ptsEl) {
-                            const pts = Math.max(10, Math.floor(price / 2));
-                            ptsEl.innerText = '+' + pts;
                         }
                     }
                     const idInput = document.getElementById('mqSelectedOptionId');

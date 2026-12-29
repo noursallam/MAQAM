@@ -12,8 +12,7 @@
         $hasPrice = $displayPrice > 0;
         $inStock = (int) $p->stock_quantity > 0;
         $price = $hasPrice ? number_format($displayPrice, 2) . ' ' . __('store.common.egp') : ($locale === 'ar' ? 'السعر عند الطلب' : 'Price on request');
-        
-        $points = (int) max(10, floor($displayPrice / 2));
+
         // Same resolver as the product page, so bundled images (identity/…) and full URLs work too
         $imgUrl = $p->thumbnailUrl();
 
@@ -28,9 +27,6 @@
         <a href="{{ route('store.product', $p->id) }}" class="mq-card-media" style="background:#1b2434" aria-label="{{ $name }}">
             @if ($tag)
                 <span class="mq-card-tag {{ $p->stock_quantity <= 0 ? 'is-out' : '' }}">{{ $tag }}</span>
-            @endif
-            @if ($points > 0)
-                <span class="mq-card-points">+{{ $points }} {{ __('store.common.points') }}</span>
             @endif
 
             @if ($imgUrl)

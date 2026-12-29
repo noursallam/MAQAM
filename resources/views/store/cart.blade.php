@@ -47,7 +47,6 @@
                                     $catName = $prod?->category ? ($locale === 'ar' ? $prod->category->name_ar : $prod->category->name_en) : '';
                                     $unitPrice = (float) $item->unit_price;
                                     $itemTotal = $unitPrice * $item->quantity;
-                                    $points = (int) max(5, floor($unitPrice / 2));
                                     
                                     $thumb = $prod?->thumbnailUrl();
                                 @endphp
@@ -77,7 +76,7 @@
                                                     </div>
                                                 @endif
                                                 <div style="color:var(--mq-muted);font-size:.85rem;margin-top:.15rem;">
-                                                    {{ $catName }} · +{{ $points }} {{ __('store.common.points') }}
+                                                    {{ $catName }}
                                                 </div>
                                             </div>
                                         </div>
