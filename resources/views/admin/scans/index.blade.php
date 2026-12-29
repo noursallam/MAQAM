@@ -5,6 +5,7 @@
 
 @section('actions')
 <a href="{{ route('admin.scans.export', request()->query()) }}" class="ui-btn ui-btn-ghost">{{ __('admin.export_excel') }}</a>
+<a href="{{ route('admin.scans.repair') }}" class="ui-btn ui-btn-ghost">{{ __('admin.qr.repair_button') }}</a>
 <button type="button" id="openScanSimModal" class="ui-btn ui-btn-primary">{{ __('admin.qr.scan_simulate') }}</button>
 @endsection
 

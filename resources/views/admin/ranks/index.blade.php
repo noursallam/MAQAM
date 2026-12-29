@@ -43,7 +43,6 @@
                 <div class="mt-4 space-y-2 text-sm">
                     <div class="flex justify-between"><span class="ui-muted">{{ __('admin.ranks.min_points') }}</span><strong>{{ number_format($rank->min_points) }}</strong></div>
                     <div class="flex justify-between"><span class="ui-muted">{{ __('admin.ranks.max_points') }}</span><strong>{{ $rank->max_points !== null ? number_format($rank->max_points) : '∞' }}</strong></div>
-                    <div class="flex justify-between"><span class="ui-muted">{{ __('admin.ranks.merchant_pts') }}</span><strong>{{ $rank->merchant_points_per_scan }}</strong></div>
                     <div class="flex justify-between"><span class="ui-muted">{{ __('admin.ranks.wheel_cost') }}</span><strong>{{ $rank->wheel_cost_points }}</strong></div>
                     <div class="flex justify-between"><span class="ui-muted">{{ __('admin.ranks.wheel_prob') }}</span><strong>{{ round($rank->wheel_win_probability * 100) }}%</strong></div>
                 </div>

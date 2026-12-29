@@ -173,6 +173,7 @@ return [
         'wheel_cost_points' => 'تكلفة اللفة',
         'wheel_win_probability' => 'فرصة الفوز',
         'points_value' => 'النقاط',
+        'merchant_points_value' => 'نقاط التاجر',
         'points_balance' => 'رصيد النقاط',
         'points_amount' => 'عدد النقاط',
         'business_name' => 'اسم المحل',

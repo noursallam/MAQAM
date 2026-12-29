@@ -60,7 +60,7 @@ class QrScanService
 
         $customerPoints = (int) $code->points_awarded;
         $merchantPoints = $merchant
-            ? (int) ($customer->rank?->merchant_points_per_scan ?? 0)
+            ? (int) ($code->categoryPrize?->merchant_points_value ?? 0)
             : 0;
 
         return [
@@ -120,10 +120,9 @@ class QrScanService
             $customer = Customer::query()->lockForUpdate()->with('rank')->findOrFail($customer->id);
 
             $customerPoints = (int) $code->points_awarded;
-            $merchantPoints = (int) ($customer->rank?->merchant_points_per_scan ?? 0);
-            if (! $merchant) {
-                $merchantPoints = 0;
-            }
+            $merchantPoints = $merchant
+                ? (int) ($code->categoryPrize?->merchant_points_value ?? 0)
+                : 0;
 
             $customer->points_balance += $customerPoints;
             $customer->total_points_earned += $customerPoints;

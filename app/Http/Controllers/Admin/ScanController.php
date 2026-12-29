@@ -8,7 +8,9 @@ use App\Models\Merchant;
 use App\Models\QrCode;
 use App\Models\QrScan;
 use App\Services\QrScanService;
+use App\Services\ScanRepairService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use RuntimeException;
@@ -76,6 +78,27 @@ class ScanController extends Controller
                 'message' => $e->getMessage(),
             ], 422);
         }
+    }
+
+    /**
+     * Shows who would get points and how many. Nothing is changed.
+     */
+    public function repair(ScanRepairService $repair): View
+    {
+        return view('admin.scans.repair', ['rows' => $repair->pending()]);
+    }
+
+    public function runRepair(Request $request, ScanRepairService $repair): RedirectResponse
+    {
+        $data = $request->validate(['scan_ids' => ['required', 'string', 'regex:/^\d+(,\d+)*$/']]);
+
+        $done = $repair->repair(array_map('intval', explode(',', $data['scan_ids'])));
+
+        return redirect()->route('admin.scans.index')->with('success', __('admin.qr.repair_done', [
+            'scans' => $done['scans'],
+            'customer' => $done['customer_points'],
+            'merchant' => $done['merchant_points'],
+        ]));
     }
 
     public function export(Request $request)

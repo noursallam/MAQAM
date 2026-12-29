@@ -25,7 +25,7 @@ class PrizeCategoryController extends Controller
     public function create(): View
     {
         return view('admin.prize-categories.form', [
-            'category' => new CategoryPrize(['background_color' => '#22C55E', 'category_type' => 'gift', 'points_value' => 10]),
+            'category' => new CategoryPrize(['background_color' => '#22C55E', 'category_type' => 'gift', 'points_value' => 10, 'merchant_points_value' => 5]),
         ]);
     }
 
@@ -103,6 +103,7 @@ class PrizeCategoryController extends Controller
             'name_ar' => ['required', 'string', 'max:100'],
             'category_type' => ['required', 'in:standard,gift'],
             'points_value' => ['required', 'integer', 'min:0'],
+            'merchant_points_value' => ['required', 'integer', 'min:0'],
             'background_color' => ['required', 'regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],
             'icon' => ['nullable', 'string', 'max:255'],
             'image' => ['nullable', 'image', 'max:5120'], // 5MB max

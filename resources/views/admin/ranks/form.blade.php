@@ -30,11 +30,6 @@
             @include('admin.components.field-error', ['field' => 'customer_points_per_scan'])
         </div>
         <div>
-            <label class="mb-1 block text-sm font-medium">{{ __('admin.ranks.merchant_pts') }}</label>
-            <input type="number" min="0" name="merchant_points_per_scan" value="{{ old('merchant_points_per_scan', $rank->merchant_points_per_scan ?? 5) }}" required class="ui-input" @error('merchant_points_per_scan') aria-invalid="true" @enderror>
-            @include('admin.components.field-error', ['field' => 'merchant_points_per_scan'])
-        </div>
-        <div>
             <label class="mb-1 block text-sm font-medium">{{ __('admin.ranks.wheel_prob') }} (0–1)</label>
             <input type="number" step="0.01" min="0" max="1" name="wheel_win_probability" value="{{ old('wheel_win_probability', $rank->wheel_win_probability ?? 0.2) }}" required class="ui-input" @error('wheel_win_probability') aria-invalid="true" @enderror>
             @include('admin.components.field-error', ['field' => 'wheel_win_probability'])

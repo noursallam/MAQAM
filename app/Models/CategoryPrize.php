@@ -11,7 +11,7 @@ class CategoryPrize extends Model
     protected $table = 'categories_prize';
 
     protected $fillable = [
-        'name_en', 'name_ar', 'category_type', 'points_value',
+        'name_en', 'name_ar', 'category_type', 'points_value', 'merchant_points_value',
         'background_color', 'icon', 'image_path', 'image_url', 'is_active',
     ];
 
@@ -20,6 +20,7 @@ class CategoryPrize extends Model
         return [
             'is_active' => 'boolean',
             'points_value' => 'integer',
+            'merchant_points_value' => 'integer',
         ];
     }
 

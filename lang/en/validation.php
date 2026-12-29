@@ -65,6 +65,7 @@ return [
         'wheel_cost_points' => 'spin cost',
         'wheel_win_probability' => 'win probability',
         'points_value' => 'points',
+        'merchant_points_value' => 'merchant points',
         'points_balance' => 'points balance',
         'points_amount' => 'points amount',
         'business_name' => 'business name',

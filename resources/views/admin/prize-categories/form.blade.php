@@ -25,9 +25,14 @@
 
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
-                <label class="mb-1 block text-sm font-medium">{{ __('admin.qr.points') }}</label>
+                <label class="mb-1 block text-sm font-medium">{{ __('admin.qr.pts_customer') }}</label>
                 <input type="number" name="points_value" min="0" value="{{ old('points_value', $category->points_value) }}" required class="ui-input" @error('points_value') aria-invalid="true" @enderror>
                 @include('admin.components.field-error', ['field' => 'points_value'])
+            </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium">{{ __('admin.qr.pts_merchant') }}</label>
+                <input type="number" name="merchant_points_value" min="0" value="{{ old('merchant_points_value', $category->merchant_points_value) }}" required class="ui-input" @error('merchant_points_value') aria-invalid="true" @enderror>
+                @include('admin.components.field-error', ['field' => 'merchant_points_value'])
             </div>
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ __('admin.qr.type') }}</label>

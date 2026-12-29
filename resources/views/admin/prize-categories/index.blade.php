@@ -49,8 +49,14 @@
                     </div>
                     <div class="ui-divider mt-4 flex items-center justify-between pt-3 text-sm">
                         <div>
-                            <span class="ui-muted">{{ __('admin.qr.points') }}:</span>
-                            <span class="font-bold text-maqam-gold-dark">{{ $category->points_value }}</span>
+                            <div>
+                                <span class="ui-muted">{{ __('admin.qr.pts_customer') }}:</span>
+                                <span class="font-bold text-maqam-gold-dark">{{ $category->points_value }}</span>
+                            </div>
+                            <div>
+                                <span class="ui-muted">{{ __('admin.qr.pts_merchant') }}:</span>
+                                <span class="font-bold text-maqam-gold-dark">{{ $category->merchant_points_value }}</span>
+                            </div>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="h-6 w-6 rounded border border-[#E6E6EA]" style="background:{{ $category->background_color }}"></span>

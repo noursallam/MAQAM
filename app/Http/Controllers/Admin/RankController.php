@@ -90,7 +90,6 @@ class RankController extends Controller
             'min_points' => ['required', 'integer', 'min:0'],
             'max_points' => ['nullable', 'integer', 'min:0'],
             'customer_points_per_scan' => ['required', 'integer', 'min:0'],
-            'merchant_points_per_scan' => ['required', 'integer', 'min:0'],
             'wheel_win_probability' => ['required', 'numeric', 'min:0', 'max:1'],
             'wheel_cost_points' => ['required', 'integer', 'min:0'],
             'icon_url' => ['nullable', 'string', 'max:255'],

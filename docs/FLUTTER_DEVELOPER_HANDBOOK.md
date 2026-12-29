@@ -204,7 +204,7 @@ X-App-Version: 1.0.0     # رقم إصدار التطبيق
 | `min_points` | INTEGER | NOT NULL | الحد الأدنى من النقاط التراكمية لبلوغ الرتبة |
 | `max_points` | INTEGER | NULLABLE | الحد الأقصى للنقاط (NULL للرتبة الأعلى) |
 | `customer_points_per_scan`| INTEGER | NOT NULL | نقاط المسح الافتراضية للعميل |
-| `merchant_points_per_scan`| INTEGER | NOT NULL | **نقاط التاجر الممنوحة عند مسح العميل لكود منسوب إليه** |
+| `merchant_points_per_scan`| INTEGER | NOT NULL | قديم، لم يعد يُستخدم في حساب نقاط التاجر (انظر `categories_prize.merchant_points_value`) |
 | `wheel_win_probability` | FLOAT | NOT NULL | احتمالية الفوز في عجلة الحظ (من `0.0` حتى `1.0`) |
 | `wheel_cost_points` | INTEGER | NOT NULL, DEFAULT `50` | تكلفة اللفة الواحدة بالنقاط |
 | `icon_url` | VARCHAR(255) | NULLABLE | أيقونة أو شارة الرتبة |
@@ -244,6 +244,7 @@ X-App-Version: 1.0.0     # رقم إصدار التطبيق
 | `name_ar` | VARCHAR(100) | NOT NULL | اسم فئة الهدية بالعربية |
 | `category_type` | VARCHAR(20) | DEFAULT `'gift'` | نوع الفئة: `standard` أو `gift` |
 | `points_value` | INTEGER | NOT NULL, DEFAULT `0` | **النقاط الثابتة التي يحصل عليها العميل من الكود** |
+| `merchant_points_value` | INTEGER | NOT NULL, DEFAULT `5` | **نقاط التاجر عند مسح كود من هذه الفئة** |
 | `background_color` | VARCHAR(7) | NOT NULL, DEFAULT `'#C5A059'` | كود اللون (HEX) لخلفية كارت الطباعة |
 | `image_path` | VARCHAR(255) | NULLABLE | مسار صورة الشارة / الفئة |
 | `icon` | VARCHAR(255) | NULLABLE | اسم أو مسار الأيقونة |
@@ -957,7 +958,7 @@ flowchart LR
    - يمكن للعميل تخطي التاجر والمتابعة (لكن وقتها التاجر لا يحصل على نقاط المسح).
 3. **حساب النقاط:**
    - العميل يحصل على **النقاط الثابتة للكود** المنسوبة لفئة الهدايا (`categories_prize.points_value`).
-   - التاجر المختار يحصل على نقاط المسح المحددة في رتبة العميل (`ranks.merchant_points_per_scan`).
+   - التاجر المختار يحصل على نقاط التاجر المحددة في فئة هدية الكود (`categories_prize.merchant_points_value`).
 
 ---
 

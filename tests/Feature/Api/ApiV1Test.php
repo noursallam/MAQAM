@@ -60,7 +60,7 @@ class ApiV1Test extends TestCase
     protected function qrCode(string $serial = '1111222233334444', int $points = 25): QrCode
     {
         $category = CategoryPrize::firstOrCreate(['name_en' => 'Prize A'], [
-            'name_ar' => 'جائزة أ', 'category_type' => 'gift', 'points_value' => $points,
+            'name_ar' => 'جائزة أ', 'category_type' => 'gift', 'points_value' => $points, 'merchant_points_value' => 7,
             'background_color' => '#22C55E', 'is_active' => true,
         ]);
 
@@ -192,14 +192,14 @@ class ApiV1Test extends TestCase
         Sanctum::actingAs($user);
 
         $this->postJson('/api/v1/qr/preview', ['serial_code' => '1111222233334444', 'merchant_code' => $merchant->merchant_code])
-            ->assertOk()->assertJsonPath('data.points_customer', 25)->assertJsonPath('data.points_merchant', 5);
+            ->assertOk()->assertJsonPath('data.points_customer', 25)->assertJsonPath('data.points_merchant', 7);
         $this->assertSame(0, (int) $user->customer->fresh()->points_balance);
 
         $this->postJson('/api/v1/qr/scan', [
             'serial_code' => '1111222233334444', 'merchant_code' => $merchant->merchant_code,
             'latitude' => 30.0444, 'longitude' => 31.2357, 'device_id' => 'DEV-1',
         ])->assertOk()->assertJsonPath('data.points_awarded', 25)->assertJsonPath('data.new_balance', 25)
-            ->assertJsonPath('data.merchant_points', 5);
+            ->assertJsonPath('data.merchant_points', 7);
 
         $this->assertDatabaseHas('qr_scans', ['merchant_id' => $merchant->id, 'device_id' => 'DEV-1', 'sync_status' => 'synced']);
 

@@ -191,6 +191,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('scans/export', [ScanController::class, 'export'])->name('scans.export');
         Route::get('scans', [ScanController::class, 'index'])->name('scans.index');
         Route::post('scans/simulate', [ScanController::class, 'simulate'])->name('scans.simulate');
+        Route::get('scans/repair', [ScanController::class, 'repair'])->name('scans.repair');
+        Route::post('scans/repair', [ScanController::class, 'runRepair'])->name('scans.repair.run');
 
         Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
         Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
