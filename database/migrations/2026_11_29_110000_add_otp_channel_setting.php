@@ -10,7 +10,7 @@ return new class extends Migration
         // Which channel verification codes use; starts from config/otp.php (WhatsApp by default)
         DB::table('system_settings')->insertOrIgnore([
             'key' => 'otp_channel',
-            'value' => in_array(config('otp.channel'), ['whatsapp', 'sms'], true) ? config('otp.channel') : 'whatsapp',
+            'value' => in_array(config('otp.channel'), ['sms', 'whatsapp'], true) ? config('otp.channel') : 'sms',
             'group' => 'security',
             'description' => 'قناة إرسال كود التحقق: واتساب أو SMS',
             'is_public' => false,

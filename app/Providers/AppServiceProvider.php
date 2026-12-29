@@ -2,9 +2,6 @@
 
 namespace App\Providers;
 
-use App\Services\WhatsApp\SenderBotService;
-use App\Services\WhatsApp\WazinderService;
-use App\Services\WhatsApp\WhatsAppGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -17,9 +14,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(WhatsAppGateway::class, fn ($app) => $app->make(
-            config('services.whatsapp.provider') === 'wazinder' ? WazinderService::class : SenderBotService::class
-        ));
+        //
     }
 
     /**
@@ -54,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
             $storeSettings = [
                 'phone' => \App\Models\SystemSetting::getValue('store_phone', '01112111727'),
                 'whatsapp' => \App\Models\SystemSetting::getValue('store_whatsapp', '201112111727'),
+                'facebook' => \App\Models\SystemSetting::getValue('store_facebook', ''),
                 'email' => \App\Models\SystemSetting::getValue('support_email', 'support@maqam-eg.com'),
                 'announcement_ar' => \App\Models\SystemSetting::getValue('announcement_text_ar', 'أدوات كهربائية موثوقة للتركيب والاستخدام مع نقاط ولاء عبر مسح QR'),
                 'announcement_en' => \App\Models\SystemSetting::getValue('announcement_text_en', 'Reliable electrical supplies with loyalty points rewards on every purchase'),

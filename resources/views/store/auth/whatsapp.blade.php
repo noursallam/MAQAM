@@ -6,19 +6,21 @@
 <section class="mq-page">
     <div class="mq-container">
         <div class="mq-auth">
-            <h1 class="mq-page-title" style="text-align:center">{{ __('store.auth.wa_heading') }}</h1>
+            <h1 class="mq-page-title" style="text-align:center">{{ ($channel ?? 'whatsapp') === 'sms' ? __('store.auth.sms_heading') : __('store.auth.wa_heading') }}</h1>
 
-            <div class="mq-panel" id="wa-step-send" @if($otpSent) hidden @endif>
+            @unless($otpSent)
+            <div class="mq-panel" id="wa-step-send">
                 <p class="mq-page-lead" style="text-align:center">{{ __('store.auth.wa_send_lead') }}</p>
                 <div dir="ltr" style="text-align:center;font-size:1.6rem;font-weight:700;letter-spacing:.08em;margin:1rem 0;">{{ $code }}</div>
                 <a class="mq-btn mq-btn-primary mq-btn-block" target="_blank" rel="noopener"
                    href="https://wa.me/{{ $businessNumber }}?text={{ urlencode($code) }}">{{ __('store.auth.wa_open') }}</a>
                 <p id="wa-status" style="text-align:center;margin-top:1rem;font-size:.9rem;opacity:.75;">{{ __('store.auth.wa_waiting') }}</p>
             </div>
+            @endunless
 
             <form class="mq-panel" id="wa-step-otp" action="{{ route('store.login.whatsapp.verify') }}" method="POST" @unless($otpSent) hidden @endunless>
                 @csrf
-                <p class="mq-page-lead" style="text-align:center">{{ __('store.auth.wa_otp_lead') }}</p>
+                <p class="mq-page-lead" style="text-align:center">{{ ($channel ?? 'whatsapp') === 'sms' ? __('store.auth.sms_otp_lead') : __('store.auth.wa_otp_lead') }}</p>
                 <div class="mq-field">
                     <label for="wa_otp">{{ __('store.auth.wa_otp_label') }}</label>
                     <input type="text" id="wa_otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="••••••" dir="ltr" required>

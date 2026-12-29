@@ -148,7 +148,6 @@ class AdminAccess
             'admin.risk.' => 'risk',
             'admin.settings.' => 'settings',
             'admin.app-texts.' => 'settings',
-            'admin.whatsapp.' => 'settings',
             'admin.admins.' => 'admins',
             'admin.admin-roles.' => 'admins',
             'admin.api-docs.' => 'api_docs',

@@ -31,14 +31,6 @@ class OrderNotificationsTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'services.senderbot.url' => 'http://senderbot.test',
-            'services.senderbot.token' => 'test-token',
-            'services.senderbot.session' => 'maqam',
-        ]);
-        Http::fake(['senderbot.test/*' => Http::response(['success' => true, 'data' => []])]);
-
-        // Run "after the response" work straight away, so its effects can be asserted
         $this->withoutDefer();
 
         $this->silver = Rank::create([
@@ -83,16 +75,6 @@ class OrderNotificationsTest extends TestCase
         return Order::where('order_number', $number)->firstOrFail();
     }
 
-    /**
-     * @return list<string> the WhatsApp texts sent so far, oldest first
-     */
-    private function whatsAppMessages(): array
-    {
-        return Http::recorded(fn (Request $r) => str_contains($r->url(), '/chats/send'))
-            ->map(fn ($pair) => $pair[0]['message']['text'])
-            ->values()->all();
-    }
-
     private function lastNotification(User $user): AppNotification
     {
         return AppNotification::where('user_id', $user->id)->latest('id')->firstOrFail();
@@ -109,23 +91,9 @@ class OrderNotificationsTest extends TestCase
         $this->assertSame('تم استلام طلبك وسنبدأ تجهيزه.', $notification->body);
         $this->assertSame($order->order_number, $notification->data['order_number']);
 
-        // The app gets the order number with the notification, so tapping it can open the order
         $this->getJson('/api/v1/notifications')->assertOk()
             ->assertJsonPath('data.0.data.order_number', $order->order_number)
             ->assertJsonPath('meta.unread_count', 1);
-
-        $messages = $this->whatsAppMessages();
-        $this->assertCount(1, $messages);
-        $text = $messages[0];
-        $this->assertStringContainsString($order->order_number, $text);
-        $this->assertStringContainsString('الحالة الآن: تم الاستلام', $text);
-        $this->assertStringContainsString('• مفتاح × 2 — 200.00 ج.م', $text);
-        $this->assertStringContainsString('الإجمالي: '.number_format((float) $order->total_amount, 2).' ج.م', $text);
-        $this->assertStringContainsString('الدفع: عند الاستلام', $text);
-        $this->assertStringContainsString('العنوان: القاهرة، مدينة نصر، شارع الطيران', $text);
-
-        // To the customer's own verified number
-        Http::assertSent(fn (Request $r) => str_contains($r->url(), '/chats/send') && $r['receiver'] === '201012345678');
     }
 
     public function test_messages_follow_the_customers_language(): void
@@ -134,8 +102,6 @@ class OrderNotificationsTest extends TestCase
         $this->placeOrder($user);
 
         $this->assertSame('We got your order and are preparing it.', $this->lastNotification($user)->body);
-        $this->assertStringContainsString('Status now: Received', $this->whatsAppMessages()[0]);
-        $this->assertStringContainsString('• Switch × 2 — 200.00 EGP', $this->whatsAppMessages()[0]);
     }
 
     public function test_every_status_change_by_staff_reaches_the_customer(): void
@@ -154,12 +120,9 @@ class OrderNotificationsTest extends TestCase
 
             $this->assertSame($status, $order->fresh()->status);
             $this->assertSame('order_update', $this->lastNotification($user)->type);
-            $this->assertStringContainsString('الحالة الآن: '.$label, last($this->whatsAppMessages()));
         }
 
-        // One when placed, then one per change
         $this->assertSame(4, AppNotification::where('user_id', $user->id)->count());
-        $this->assertCount(4, $this->whatsAppMessages());
 
         // Saving the same status again says nothing new
         $this->actingAs($admin)->from('/admin/orders')
@@ -208,7 +171,6 @@ class OrderNotificationsTest extends TestCase
         $order = Order::latest('id')->firstOrFail();
         $this->assertSame('01098765432', $order->user->phone_number);
         $this->assertSame(1, AppNotification::where('user_id', $order->user_id)->count());
-        Http::assertSent(fn (Request $r) => str_contains($r->url(), '/chats/send') && $r['receiver'] === '201098765432');
     }
 
     public function test_cancelling_an_order_is_confirmed_to_the_customer(): void
@@ -219,7 +181,6 @@ class OrderNotificationsTest extends TestCase
         $this->postJson('/api/v1/orders/'.$order->order_number.'/cancel')->assertOk();
 
         $this->assertSame('تم إلغاء طلبك.', $this->lastNotification($user)->body);
-        $this->assertStringContainsString('الحالة الآن: ملغي', last($this->whatsAppMessages()));
     }
 
     public function test_an_online_order_is_announced_only_once_it_is_paid(): void
@@ -238,23 +199,9 @@ class OrderNotificationsTest extends TestCase
         $notifier->paymentConfirmed($order);
 
         $this->assertSame('تم الدفع بنجاح، وطلبك جارٍ تجهيزه.', $this->lastNotification($user)->body);
-        $this->assertStringContainsString('الدفع: بطاقة أو محفظة إلكترونية', $this->whatsAppMessages()[0]);
 
         $notifier->paymentFailed($order);
         $this->assertSame('لم يكتمل الدفع، ولم يُخصم أي مبلغ.', $this->lastNotification($user)->body);
-    }
-
-    public function test_a_whatsapp_outage_never_breaks_the_order(): void
-    {
-        Http::swap(new \Illuminate\Http\Client\Factory);
-        Http::fake(['senderbot.test/*' => Http::response(['success' => false, 'message' => 'down'], 500)]);
-
-        $user = $this->customer();
-        $order = $this->placeOrder($user);
-
-        // The order went through and the in-app notification is still there
-        $this->assertSame('new', $order->status);
-        $this->assertSame('order_update', $this->lastNotification($user)->type);
     }
 
     public function test_reaching_a_new_rank_notifies_the_customer(): void

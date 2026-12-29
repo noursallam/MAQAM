@@ -7,7 +7,7 @@
     <div class="mq-container">
         <div class="mq-auth">
             <h1 class="mq-page-title" style="text-align:center">{{ __('store.auth.login_heading') }}</h1>
-            <p class="mq-page-lead" style="text-align:center">{{ __('store.auth.login_lead') }}</p>
+            <p class="mq-page-lead" style="text-align:center">{{ ($otpChannel ?? 'sms') === 'sms' ? __('store.auth.login_lead_sms') : __('store.auth.login_lead') }}</p>
             <form class="mq-panel" action="{{ route('store.login.submit') }}" method="POST">
                 @csrf
                 <div class="mq-field">
@@ -20,7 +20,7 @@
                 <div class="mq-field">
                     <label for="login_password">{{ __('store.auth.password') }}</label>
                     <input type="password" id="login_password" name="password" placeholder="••••••••" autocomplete="current-password" aria-describedby="login_password_hint" @error('password') aria-invalid="true" aria-errormessage="err_password" @enderror>
-                    <small id="login_password_hint" style="display:block;margin-top:.35rem;opacity:.7;">{{ __('store.auth.password_optional') }}</small>
+                    <small id="login_password_hint" style="display:block;margin-top:.35rem;opacity:.7;">{{ ($otpChannel ?? 'sms') === 'sms' ? __('store.auth.password_optional_sms') : __('store.auth.password_optional') }}</small>
                     @error('password')
                         <span class="mq-field-error" id="err_password">{{ $message }}</span>
                     @enderror

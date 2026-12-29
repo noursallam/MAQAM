@@ -194,7 +194,7 @@ class _AccountSetupScreenState extends State<AccountSetupScreen> {
                     final governorates = ref.watch(governoratesProvider);
                     return governorates.when(
                       data: (list) => DropdownButtonFormField<String>(
-                        value: _selectedGovernorate,
+                        initialValue: _selectedGovernorate,
                         decoration: InputDecoration(hintText: l10n.setupGovernorateHint),
                         isExpanded: true,
                         items: list
