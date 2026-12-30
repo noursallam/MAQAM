@@ -105,7 +105,12 @@ class ScanRepairService
         }
 
         if ($scan->merchant_id && (int) $scan->points_awarded_merchant === 0) {
-            $merchantPoints = (int) $code?->categoryPrize?->merchant_points_value;
+            $pointsForCalculation = $customerPoints > 0
+                ? $customerPoints
+                : (int) ($scan->points_awarded_customer
+                         ?: $code?->points_awarded
+                         ?: $code?->categoryPrize?->points_value);
+            $merchantPoints = (int) round($pointsForCalculation * 0.10);
         }
 
         return ['scan' => $scan, 'customer_points' => $customerPoints, 'merchant_points' => $merchantPoints];
