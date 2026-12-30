@@ -60,7 +60,7 @@ class QrScanService
 
         $customerPoints = (int) $code->points_awarded;
         $merchantPoints = $merchant
-            ? (int) ($code->categoryPrize?->merchant_points_value ?? 0)
+            ? (int) round($customerPoints * 0.10)
             : 0;
 
         return [
